@@ -1,0 +1,19 @@
+{
+  "name": "emil",
+  "description": "Skills for designers and engineers to build better user interfaces: animation, motion, gestures, polish, and design review.",
+  "author": {
+    "name": "Emil Kowalski",
+    "url": "https://emilkowal.ski"
+  },
+  "homepage": "https://aiforui.dev/skills",
+  "repository": "https://github.com/emilkowalski/skills",
+  "license": "MIT",
+  "keywords": [
+    "design",
+    "animation",
+    "motion",
+    "ui",
+    "design-engineering"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

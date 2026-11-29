@@ -26,6 +26,15 @@ You can stay up to date with my skills here:
 npx skills@latest add emilkowalski/skills
 ```
 
+Or, in Claude Code, install it as a plugin:
+
+```
+/plugin marketplace add emilkowalski/skills
+/plugin install emil@emilkowalski
+```
+
+Plugin skills are namespaced, so you call them as `/emil:animate`, `/emil:review-animations`, and so on. Claude still picks them up on its own when your request matches.
+
 Every skill page at [aiforui.dev/skills](https://aiforui.dev/skills) shows when to use the skill, an example of the result, and prompts to try.
 
 ## Why use it?
