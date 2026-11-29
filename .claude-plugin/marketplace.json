@@ -1,0 +1,15 @@
+{
+  "name": "emilkowalski",
+  "description": "Emil Kowalski's skills for designers and engineers.",
+  "owner": {
+    "name": "Emil Kowalski",
+    "url": "https://emilkowal.ski"
+  },
+  "plugins": [
+    {
+      "name": "emil",
+      "source": "./",
+      "description": "Skills for designers and engineers to build better user interfaces: animation, motion, gestures, polish, and design review."
+    }
+  ]
+}
