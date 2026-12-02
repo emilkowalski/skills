@@ -6,6 +6,11 @@
 //   node shifts.cjs run shifts.config.cjs before   -> out/layout-shift/before/
 //   node shifts.cjs run shifts.config.cjs after    -> out/layout-shift/after/
 //   node shifts.cjs compare before after           -> out/layout-shift/compare/*.mp4
+//   node shifts.cjs login shifts.config.cjs        -> saves config.storageState
+//
+// `login` opens a browser at baseURL for the user to sign in themselves, then
+// saves the session to the storageState file. The password stays in the
+// browser and never passes through this script or the agent running it.
 //
 // Needs `npm i -D playwright-core`, Google Chrome (CHROME_PATH= for another
 // build), and ffmpeg on the PATH for `compare`.
@@ -52,17 +57,28 @@ const slug = (s) => s.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLower
 function observeShifts(outline) {
   window.__shifts = [];
   window.__phase = "load";
-  const describe = (node) => {
-    if (!node) return "(removed)";
-    const el = node.nodeType === 1 ? node : node.parentElement;
-    if (!el) return node.nodeName;
+  const selector = (el) => {
     let s = el.tagName.toLowerCase();
     if (el.id) s += "#" + el.id;
     const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
     if (cls.length) s += "." + cls.join(".");
-    const text = (el.innerText || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40);
-    if (text) s += ` "${text}"`;
+    const testId = el.getAttribute("data-testid");
+    if (testId) s += `[data-testid=${JSON.stringify(testId)}]`;
     return s;
+  };
+  // Elements are named by selector only, never by their text: a page can render
+  // anyone's content, and the report is read by an agent. The selector path is
+  // enough to find the element in the code; the video shows what it says.
+  const describe = (node) => {
+    if (!node) return "(removed)";
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el) return node.nodeName;
+    const parts = [];
+    for (let i = 0; el && i < 3; i++, el = el.parentElement) {
+      parts.unshift(selector(el));
+      if (el === document.body) break;
+    }
+    return parts.join(" > ");
   };
   const rect = (r) => r && { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
   const flash = (r) => {
@@ -209,6 +225,28 @@ async function run(configPath, label) {
   console.log(`\n${path.relative(process.cwd(), path.join(dir, "report.md"))}`);
 }
 
+async function login(configPath) {
+  if (!configPath) throw new Error("usage: node shifts.cjs login <config>");
+  const config = require(path.resolve(configPath));
+  if (!config.baseURL) throw new Error("config.baseURL is required");
+  const file = path.resolve(config.storageState || "auth.json");
+  const { chromium } = require("playwright-core");
+  const browser = await chromium.launch({
+    channel: process.env.CHROME_PATH ? undefined : "chrome",
+    executablePath: process.env.CHROME_PATH || undefined,
+    headless: false,
+  });
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(config.baseURL);
+  console.log("Sign in in the browser window, then press Enter here.");
+  await new Promise((resolve) => process.stdin.once("data", resolve));
+  await ctx.storageState({ path: file });
+  await browser.close();
+  console.log(`Saved the session to ${path.relative(process.cwd(), file)}. Keep it out of git.`);
+  process.exit(0);
+}
+
 function compare(beforeLabel, afterLabel) {
   if (!beforeLabel || !afterLabel) throw new Error("usage: node shifts.cjs compare <before> <after>");
   const before = path.join(ROOT, slug(beforeLabel));
@@ -232,5 +270,6 @@ function compare(beforeLabel, afterLabel) {
 }
 
 const [cmd, a, b] = process.argv.slice(2);
-(cmd === "run" ? run(a, b) : cmd === "compare" ? Promise.resolve(compare(a, b)) : Promise.reject(new Error("usage: node shifts.cjs run <config> <label> | compare <before> <after>")))
+const usage = "usage: node shifts.cjs run <config> <label> | compare <before> <after> | login <config>";
+(cmd === "run" ? run(a, b) : cmd === "compare" ? Promise.resolve(compare(a, b)) : cmd === "login" ? login(a) : Promise.reject(new Error(usage)))
   .catch((e) => { console.error(e.message); process.exit(1); });
