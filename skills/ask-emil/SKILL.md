@@ -38,8 +38,9 @@ Not feature work. Run these when you have a spare moment, or when the app "feels
 - **The motion needs work across the app** → **`/improve-animations`**. Read-only: it audits every animation and writes prioritized, self-contained plans another agent (or a cheaper model) can execute.
 - **It feels static** → **`/find-animation-opportunities`**. Read-only: it proposes motion with exact values, and rejects everything that shouldn't move. Build the ones you accept with `/animate`.
 - **It feels slow or over-animated** → **`/remove-animations`**. Edits code, but only to subtract: motion on keyboard actions, high-frequency surfaces, decoration with no purpose.
+- **You don't know what your design system looks like as a whole** → **`/kitchen-sink`**. It renders your tokens and real components on one page, checks it in every mode and on a phone, and lists what to fix in the system. Also worth running on a new project with only tokens, before the first component.
 
-These three cover different questions. If the user isn't sure which, ask whether the problem is *bad* motion, *missing* motion, or *too much* motion.
+The three motion skills cover different questions. If the user isn't sure which, ask whether the problem is *bad* motion, *missing* motion, or *too much* motion.
 
 ## References underneath
 
@@ -69,6 +70,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 | "Which library should I use?" | `/pick-ui-library` |
 | "Works in Chrome, feels wrong on my phone" | `/mobile-native` |
 | "Try the worst case" | `/break-ui` |
+| "Show me our whole design system" | `/kitchen-sink` |
 | "The page jumps while it loads" / "the button moved as I clicked" | `/fix-layout-shift` |
 | "What's that bouncy thing called?" | `/animation-vocabulary` |
 | "Stop making that mistake" | `/learn-taste` |
