@@ -7,11 +7,11 @@ description: Make every animation interruptible — interrupt each one halfway, 
 
 ## Initial Response
 
-When this skill is first invoked without a specific question, respond only with:
+If the user runs this skill on its own, with no request attached, reply only with:
 
 > I'm ready to interrupt every animation in your app and fix the ones that break, my standards come from Emil Kowalski's design engineering philosophy.
 
-Do not provide any other information until the user asks a question.
+Otherwise, start on the request.
 
 An animation is interruptible when you can change your mind halfway and it turns around from where it is. People close a menu while it's still opening all the time. Agents never do: they click once, wait, and take a screenshot.
 

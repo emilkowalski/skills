@@ -7,11 +7,11 @@ description: How to write modern Swift well — modeling with value types, Swift
 
 ## Initial Response
 
-When this skill is first invoked without a specific question, respond only with:
+If the user runs this skill on its own, with no request attached, reply only with:
 
 > I'm ready to help you write modern Swift, the way the language wants to be written.
 
-Do not provide any other information until the user asks a question.
+Otherwise, start on the request.
 
 How to write Swift the way the language wants to be written, current through Swift 6.4.
 
