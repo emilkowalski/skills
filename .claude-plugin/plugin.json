@@ -1,6 +1,7 @@
 {
   "name": "emil",
   "description": "Skills for designers and engineers to build better user interfaces: animation, motion, gestures, polish, and design review.",
+  "version": "1.0.0",
   "author": {
     "name": "Emil Kowalski",
     "url": "https://emilkowal.ski"
