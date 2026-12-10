@@ -1,0 +1,335 @@
+{
+  "runs": 3,
+  "cases": [
+    {
+      "id": "animate-modal-abrupt",
+      "expect": "animate",
+      "prompt": "the settings modal just appears instantly when you click the gear icon and it feels abrupt. can you make it animate in? it's a plain div with class .modal and we toggle a data-open attribute on it"
+    },
+    {
+      "id": "animate-badge-count",
+      "expect": "animate",
+      "prompt": "Add an animation to the notification badge for when the unread count goes up. React + Tailwind, the badge is just <span className=\"badge\">{count}</span>"
+    },
+    {
+      "id": "animate-sidebar-slide",
+      "expect": "animate",
+      "prompt": "I want the mobile nav sidebar to slide in when you tap the hamburger instead of just showing up. how should I build that transition?"
+    },
+    {
+      "id": "expo-tab-bounce",
+      "expect": "animate-expo",
+      "prompt": "In my Expo app the bottom tab icons should do a little bounce when pressed. I'm on Reanimated 3, how do I do it?"
+    },
+    {
+      "id": "expo-card-flip",
+      "expect": "animate-expo",
+      "prompt": "React Native: animate a card flipping over when it's tapped. right now my attempt is jittery on Android"
+    },
+    {
+      "id": "expo-press-haptics",
+      "expect": "animate-expo",
+      "prompt": "add haptics and a press-scale effect to the primary button in my expo router app"
+    },
+    {
+      "id": "perf-progress-width",
+      "expect": "animation-performance",
+      "prompt": "the progress bar animation stutters while the dashboard is loading data. it animates width from 0 to 100%. why is it choppy?"
+    },
+    {
+      "id": "perf-will-change",
+      "expect": "animation-performance",
+      "prompt": "Should I put will-change: transform on all my cards? the hover lift feels choppy in Safari"
+    },
+    {
+      "id": "perf-motion-fps",
+      "expect": "animation-performance",
+      "prompt": "my framer motion list drops to like 30fps when the page is busy rendering charts. how do I keep it smooth?"
+    },
+    {
+      "id": "vocab-squish",
+      "expect": "animation-vocabulary",
+      "prompt": "what's it called when a button kind of squishes when you press it and then springs back? want to describe it to my designer"
+    },
+    {
+      "id": "vocab-morph",
+      "expect": "animation-vocabulary",
+      "prompt": "There's this effect where a list item expands into a full-page detail view and it looks like the same element growing into it. what's the name for that so I can ask for it properly"
+    },
+    {
+      "id": "vocab-overscroll",
+      "expect": "animation-vocabulary",
+      "prompt": "how do i describe the thing where scrolling past the end of a list stretches and snaps back, like on iOS?"
+    },
+    {
+      "id": "apple-photos-viewer",
+      "expect": "apple-design",
+      "accept": [
+        "gestures"
+      ],
+      "prompt": "I want our web image viewer to feel like the iOS Photos app: pinch, flick to dismiss, momentum. what principles should guide the design?"
+    },
+    {
+      "id": "apple-materials",
+      "expect": "apple-design",
+      "prompt": "Make our web app's frosted-glass toolbar feel like Apple's materials. how should translucency, blur and depth work?"
+    },
+    {
+      "id": "apple-onboarding-review",
+      "expect": "apple-design",
+      "prompt": "does this onboarding flow follow Apple's design principles? think feedback, restraint, spatial consistency. it's 4 steps with a progress dots indicator and a big Continue button"
+    },
+    {
+      "id": "sonner-not-showing",
+      "expect": "ask-sonner",
+      "prompt": "my sonner toasts don't show up at all after I moved <Toaster /> into the root layout. next.js app router"
+    },
+    {
+      "id": "sonner-promise",
+      "expect": "ask-sonner",
+      "prompt": "how do I show a loading toast that turns into a success toast when the fetch resolves? using sonner"
+    },
+    {
+      "id": "sonner-behind-dialog",
+      "expect": "ask-sonner",
+      "prompt": "toasts appear behind my radix dialog overlay. how do I fix that with sonner?"
+    },
+    {
+      "id": "break-profile-card",
+      "expect": "break-ui",
+      "prompt": "Can you stress test this user profile card with worst-case data? long names, missing avatar, that kind of thing"
+    },
+    {
+      "id": "break-pricing-table",
+      "expect": "break-ui",
+      "prompt": "what edge cases would break our pricing table? try the worst case for everything it renders"
+    },
+    {
+      "id": "break-invoice-list",
+      "expect": "break-ui",
+      "prompt": "find all the ways the invoice list could break once real customer data hits it"
+    },
+    {
+      "id": "choreo-dashboard-load",
+      "expect": "choreograph",
+      "prompt": "when the dashboard loads, the stat cards, the chart and the table all pop in at the same time and it looks chaotic. how should they come in?"
+    },
+    {
+      "id": "choreo-view-swap",
+      "expect": "choreograph",
+      "prompt": "I'm swapping between list and grid views inside a container and the crossfade looks messy, items overlap mid-transition"
+    },
+    {
+      "id": "choreo-remove-item",
+      "expect": "choreograph",
+      "accept": [
+        "animate"
+      ],
+      "prompt": "removing an item from the todo list: the item fades out but the others just jump up to fill the gap. make it smooth"
+    },
+    {
+      "id": "design-button-polish",
+      "expect": "emil-design-eng",
+      "prompt": "Look at the polish of our Button component: hover, press, focus states. does it feel good? what's missing?"
+    },
+    {
+      "id": "design-popover-polish",
+      "expect": "emil-design-eng",
+      "accept": [
+        "animate"
+      ],
+      "prompt": "Make this popover feel more polished. it's built on Radix, opens on click, has a little fade"
+    },
+    {
+      "id": "design-invisible-details",
+      "expect": "emil-design-eng",
+      "prompt": "what are the invisible details that would make our settings page feel great instead of just fine?"
+    },
+    {
+      "id": "find-notes-app",
+      "expect": "find-animation-opportunities",
+      "prompt": "what could we animate in this notes app to make it feel more alive? I don't want motion for the sake of it"
+    },
+    {
+      "id": "find-checkout",
+      "expect": "find-animation-opportunities",
+      "prompt": "Are there places in our checkout flow where motion would actually help the user?"
+    },
+    {
+      "id": "find-settings-screen",
+      "expect": "find-animation-opportunities",
+      "prompt": "look at the settings screen and tell me where animation would add something. don't build anything yet"
+    },
+    {
+      "id": "layout-cls-score",
+      "expect": "fix-layout-shift",
+      "prompt": "our homepage CLS score is 0.31 in Lighthouse. can you find what's shifting and fix it?"
+    },
+    {
+      "id": "layout-buy-button",
+      "expect": "fix-layout-shift",
+      "prompt": "the buy button moves down right as I click it, when the reviews section loads in above it"
+    },
+    {
+      "id": "layout-ticking-price",
+      "expect": "fix-layout-shift",
+      "prompt": "the live price text jitters sideways every second when the number updates"
+    },
+    {
+      "id": "gesture-bottom-sheet",
+      "expect": "gestures",
+      "prompt": "build a bottom sheet I can drag down to dismiss, with snap points, in React"
+    },
+    {
+      "id": "gesture-swipe-toast",
+      "expect": "gestures",
+      "prompt": "swipe-to-dismiss on our toast cards feels disconnected from my finger and jumps when I let go"
+    },
+    {
+      "id": "gesture-reorder",
+      "expect": "gestures",
+      "prompt": "drag to reorder a list of tasks. right now the item snaps back weirdly when I release it"
+    },
+    {
+      "id": "improve-audit",
+      "expect": "improve-animations",
+      "prompt": "audit all the motion in our app and give me a prioritized list of what to fix"
+    },
+    {
+      "id": "improve-plans",
+      "expect": "improve-animations",
+      "prompt": "go through our codebase's animations and write up plans another agent can implement to improve them"
+    },
+    {
+      "id": "improve-roadmap",
+      "expect": "improve-animations",
+      "prompt": "the animations in our app feel inconsistent across screens. I want a roadmap to fix them, not changes yet"
+    },
+    {
+      "id": "interrupt-double-click",
+      "expect": "interrupt-ui",
+      "prompt": "If I click the menu button twice quickly, the menu animation restarts from scratch. can you fix it?"
+    },
+    {
+      "id": "interrupt-dialog-close",
+      "expect": "interrupt-ui",
+      "prompt": "I can't close the dialog while it's still opening. clicks are ignored until the animation finishes"
+    },
+    {
+      "id": "interrupt-check",
+      "expect": "interrupt-ui",
+      "prompt": "check whether the animations in this app are interruptible"
+    },
+    {
+      "id": "mobile-sticky-hover",
+      "expect": "mobile-native",
+      "prompt": "on my iPhone the hover state stays stuck on a card after I tap it"
+    },
+    {
+      "id": "mobile-input-zoom",
+      "expect": "mobile-native",
+      "prompt": "our web app's input fields zoom the whole page in on iOS when you focus them"
+    },
+    {
+      "id": "mobile-100vh",
+      "expect": "mobile-native",
+      "prompt": "the full-height hero gets cut off by the address bar in mobile Safari. it uses height: 100vh"
+    },
+    {
+      "id": "remove-feels-slow",
+      "expect": "remove-animations",
+      "prompt": "the app feels slow and over-animated. what should we strip out?"
+    },
+    {
+      "id": "remove-tone-down",
+      "expect": "remove-animations",
+      "prompt": "tone down the motion in our admin dashboard, everything fades in on every page load"
+    },
+    {
+      "id": "remove-power-users",
+      "expect": "remove-animations",
+      "prompt": "our power users hate the animations in the app, especially on the command palette. what should go?"
+    },
+    {
+      "id": "swift-sendable",
+      "expect": "write-swift",
+      "prompt": "I'm getting \"Sending value of non-Sendable type\" errors after migrating to Swift 6. how do I fix them?"
+    },
+    {
+      "id": "swift-actor-cache",
+      "expect": "write-swift",
+      "prompt": "write a Swift actor-based image cache with async loading"
+    },
+    {
+      "id": "swift-struct-or-class",
+      "expect": "write-swift",
+      "prompt": "should this be a struct or a class in Swift: a Settings model that several views read and write"
+    },
+    {
+      "id": "animate-dropdown-code",
+      "expect": "animate",
+      "accept": [
+        "emil-design-eng"
+      ],
+      "prompt": "This dropdown menu just pops in. Make it animate open properly. Reply with the updated CSS only.\n\n```css\n.menu {\n  position: absolute;\n  top: calc(100% + 4px);\n  left: 0;\n  display: none;\n}\n.menu[data-open=\"true\"] {\n  display: block;\n}\n```"
+    },
+    {
+      "id": "design-card-hover-code",
+      "expect": "emil-design-eng",
+      "accept": [
+        "animate"
+      ],
+      "prompt": "make the hover on these cards feel nicer\n\n```css\n.card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }\n.card:hover { border-color: #999; box-shadow: 0 2px 8px rgba(0,0,0,.2); }\n```"
+    },
+    {
+      "id": "perf-marquee-code",
+      "expect": "animation-performance",
+      "prompt": "this logo marquee is janky on older laptops, any idea why?\n\n```css\n.marquee-track { position: relative; animation: scroll 20s linear infinite; }\n@keyframes scroll { from { left: 0; } to { left: -100%; } }\n```"
+    },
+    {
+      "id": "none-sql-index",
+      "expect": null,
+      "prompt": "write a SQL migration that adds a unique index on users.email"
+    },
+    {
+      "id": "none-ts-never",
+      "expect": null,
+      "prompt": "fix this TypeScript error: Property 'id' does not exist on type 'never'. it happens after I filter an array of unions"
+    },
+    {
+      "id": "none-eslint",
+      "expect": null,
+      "prompt": "set up ESLint and Prettier for a new Next.js project"
+    },
+    {
+      "id": "none-useeffect",
+      "expect": null,
+      "prompt": "explain what useEffect cleanup functions are for"
+    },
+    {
+      "id": "none-python-resize",
+      "expect": null,
+      "prompt": "write a Python script that resizes all images in a folder to 1200px wide"
+    },
+    {
+      "id": "none-api-404",
+      "expect": null,
+      "prompt": "make the API return 404 instead of 500 when the user isn't found"
+    },
+    {
+      "id": "none-grid-to-flex",
+      "expect": null,
+      "prompt": "convert this CSS grid layout to flexbox: .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }"
+    },
+    {
+      "id": "none-brand-color",
+      "expect": null,
+      "prompt": "change the primary brand color from blue to purple in the tailwind config"
+    },
+    {
+      "id": "none-date-tests",
+      "expect": null,
+      "prompt": "write unit tests for a formatDate(date, locale) function"
+    }
+  ]
+}
