@@ -13,7 +13,7 @@ If the user runs this skill on its own, with no request attached, reply only wit
 
 Otherwise, start on the request.
 
-A hunting skill. It does ONE thing: find content that moves when the user didn't move it, trace each move to its cause, fix that cause, and prove the fix on video. It does not polish visuals (that's `emil-design-eng`), stress-test with long data (that's `break-ui`), or tune motion (that's `review-animations`).
+A hunting skill. It does one thing: find content that moves when the user didn't move it, trace each move to its cause, fix that cause, and prove the fix on video. It does not polish visuals (that's `emil-design-eng`), stress-test with long data (that's `break-ui`), or tune motion (that's `review-animations`).
 
 ## Operating Posture
 

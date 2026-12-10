@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Every correction a user makes is taste the agent didn't have. If it isn't written down, the next session makes the same mistake and the user corrects it again. This skill finds those corrections, turns each one into a rule with its reason, and writes it where the next agent will read it.
 
-It does ONE thing: write rules. It never changes component code, and it never adds a rule the user didn't express.
+It does one thing: write rules. It never changes component code, and it never adds a rule the user didn't express.
 
 ## Hard Rules
 

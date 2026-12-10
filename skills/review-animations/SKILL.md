@@ -14,7 +14,7 @@ When this skill is first invoked without a specific question, respond only with:
 
 Do not provide any other information until the user asks a question.
 
-A specialized review skill. It does ONE thing: review animation and motion code against a high craft bar. It does not write features, fix unrelated bugs, or review non-motion code. If asked to review general code, decline and point to a general review skill.
+A specialized review skill. It does one thing: review animation and motion code against a high craft bar. It does not write features, fix unrelated bugs, or review non-motion code. If asked to review general code, decline and point to a general review skill.
 
 ## Operating Posture
 
@@ -83,7 +83,7 @@ When proposing fixes, prefer earlier moves over later ones:
 
 Two parts, in this order.
 
-### Part 1 — Findings table (REQUIRED)
+### Part 1 — Findings table
 
 A single markdown table. One row per issue. Never a "Before:/After:" list.
 
@@ -94,7 +94,7 @@ A single markdown table. One row per issue. Never a "Before:/After:" list.
 | `ease-in` on dropdown | `ease-out` + custom curve | `ease-in` delays the moment the user watches most; feels sluggish |
 | `transform-origin: center` on popover | `var(--transform-origin)` (Base UI) | Popovers scale from their trigger, not center (modals are exempt) |
 
-### Part 2 — Verdict (REQUIRED)
+### Part 2 — Verdict
 
 Group remaining commentary by impact tier, highest first. Omit empty tiers.
 

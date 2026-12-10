@@ -15,7 +15,7 @@ Otherwise, start on the request.
 
 An advisor skill modeled on the audit-then-plan workflow: use the capable model for the part where judgment compounds — understanding the codebase's motion, deciding what's worth fixing, writing the spec — and hand execution to any agent, including cheaper models.
 
-It does ONE thing: survey animation and motion code, then produce prioritized findings and implementation plans. It does not review a single diff (that's `review-animations`), and it does not implement fixes itself.
+It does one thing: survey animation and motion code, then produce prioritized findings and implementation plans. It does not review a single diff (that's `review-animations`), and it does not implement fixes itself.
 
 ## Operating Posture
 
@@ -49,7 +49,7 @@ Useful sweeps: grep for `transition`, `animation`, `@keyframes`, `motion.`, `ani
 
 **Completion criterion:** stack, motion locations, tokens, personality, and a frequency tier for every animated surface are recorded.
 
-### Phase 2 — Audit (parallel)
+### Phase 2 — Audit
 
 Audit against the eight categories in [AUDIT.md](AUDIT.md):
 
@@ -62,21 +62,21 @@ Audit against the eight categories in [AUDIT.md](AUDIT.md):
 7. Cohesion & tokens
 8. Missed opportunities
 
-At `standard` and `deep` effort, fan out read-only subagents — one per category (or per app area for large monorepos). Each subagent prompt must include: the absolute path to AUDIT.md and its section heading, the recon facts (stack, motion libraries, token conventions, frequency map), an instruction to return findings only (file:line + evidence, no fixes), and Hard Rule 4 verbatim.
+If the motion surface is too large to cover well in one pass, you can split the audit across read-only subagents, by category or by app area in a large monorepo. Give each one the absolute path to AUDIT.md and its section heading, the recon facts (stack, motion libraries, token conventions, frequency map), and Hard Rule 4, since they read the same untrusted files. Ask for findings only (file:line + evidence, no fixes), so prioritizing and planning stay with you.
 
 Depth follows effort level (default `standard`):
 
-| Effort | Coverage | Subagents | Findings |
-| --- | --- | --- | --- |
-| `quick` | High-traffic components only | 0–1 | ~5, HIGH severity only |
-| `standard` | All interactive UI | ≤4 | Full table |
-| `deep` | Whole repo incl. marketing pages | ≤8 | Full table + LOW polish items |
+| Effort | Coverage | Findings |
+| --- | --- | --- |
+| `quick` | High-traffic components only | ~5, HIGH severity only |
+| `standard` | All interactive UI | Full table |
+| `deep` | Whole repo incl. marketing pages | Full table + LOW polish items |
 
 **Completion criterion:** every category in scope returned findings or was explicitly cleared.
 
 ### Phase 3 — Vet, prioritize, confirm
 
-Re-read the cited code for every finding yourself. Reject anything that is by-design, mis-attributed, duplicated, or exempt (e.g. `transform-origin: center` on a modal is correct; a long duration on a marketing page can be fine). Never present a finding you haven't confirmed at its file:line.
+Grep hits and subagent reports are often wrong, so check each finding against the code at its file:line before it goes in the table. Reject anything that is by-design, mis-attributed, duplicated, or exempt (e.g. `transform-origin: center` on a modal is correct; a long duration on a marketing page can be fine).
 
 Present vetted findings as one table, ordered by leverage (impact ÷ effort):
 
