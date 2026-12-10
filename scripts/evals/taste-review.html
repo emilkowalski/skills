@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste Review</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --surface: #ffffff;
+    --text: #18181b;
+    --muted: #71717a;
+    --border: rgb(0 0 0 / 0.08);
+    --accent: #2563eb;
+    --with: #16a34a;
+    --without: #a1a1aa;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0b0c;
+      --surface: #161618;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: rgb(255 255 255 / 0.08);
+      --accent: #60a5fa;
+      --without: #71717a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 16px; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .spacer { flex: 1; }
+  .summary { font-variant-numeric: tabular-nums; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease;
+  }
+  button:active { transform: scale(0.97); }
+  button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: white; }
+  .request {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    white-space: pre-wrap;
+  }
+  .request b { display: block; margin-bottom: 4px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .sides { grid-template-columns: 1fr; } }
+  .side {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .side-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .side-head strong { font-size: 15px; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; color: white; }
+  .tag.with { background: var(--with); }
+  .tag.without { background: var(--without); }
+  iframe { display: block; width: 100%; height: 300px; border: 0; background: #f6f6f6; }
+  details { border-top: 1px solid var(--border); }
+  summary { padding: 8px 12px; cursor: pointer; color: var(--muted); }
+  pre {
+    margin: 0;
+    padding: 0 12px 12px;
+    overflow: auto;
+    max-height: 320px;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre;
+  }
+  .timings { padding: 8px 12px; border-top: 1px solid var(--border); font: 12px/1.6 ui-monospace, Menlo, monospace; color: var(--muted); min-height: 36px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+  .vote { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .vote button { min-width: 140px; padding: 10px 16px; }
+  .hint { color: var(--muted); text-align: center; margin-top: 8px; font-size: 12px; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Taste review</h1>
+    <span class="meta" id="meta"></span>
+    <span class="spacer"></span>
+    <span class="summary" id="summary"></span>
+    <button id="export">Export votes</button>
+  </header>
+
+  <div class="request" id="request"></div>
+
+  <div class="controls">
+    <button id="prev">← Prev</button>
+    <span class="meta" id="position"></span>
+    <button id="next">Next →</button>
+    <span class="spacer"></span>
+    <button id="slow" aria-pressed="false">Slow motion (0.2×)</button>
+    <button id="reset">Reset both</button>
+  </div>
+
+  <div class="sides">
+    <section class="side" id="side-a"></section>
+    <section class="side" id="side-b"></section>
+  </div>
+
+  <div class="vote">
+    <button data-vote="a">A is better <kbd>1</kbd></button>
+    <button data-vote="same">About the same <kbd>2</kbd></button>
+    <button data-vote="b">B is better <kbd>3</kbd></button>
+  </div>
+  <p class="hint">Click inside each preview to open and close it. Which side had the skills is shown after you vote.</p>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const STORE = `taste-votes:${DATA.stamp}`;
+let votes = {};
+try { votes = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch {}
+let index = 0;
+let slow = false;
+const frames = new Map(); // contentWindow → timings element
+
+// Runs inside each preview: toggles `data-open` on whatever a [data-toggle]
+// button points at, plays animations slowly on request, and reports the
+// duration and easing of every animation that actually ran.
+const HARNESS = `
+let slow = false;
+document.addEventListener("click", (event) => {
+  const trigger = event.target.closest("[data-toggle]");
+  if (!trigger) return;
+  document.querySelectorAll(trigger.dataset.toggle).forEach((el) => el.toggleAttribute("data-open"));
+});
+addEventListener("message", (event) => { if (event.data?.type === "slow") slow = event.data.value; });
+(function loop() {
+  for (const a of document.getAnimations()) a.playbackRate = slow ? 0.2 : 1;
+  requestAnimationFrame(loop);
+})();
+const seen = new Map();
+function snapshot() {
+  for (const a of document.getAnimations()) {
+    const timing = a.effect?.getTiming?.() ?? {};
+    let easing = timing.easing;
+    if (a.animationName && easing === "linear") easing = a.effect.getKeyframes()[0]?.easing ?? easing;
+    const target = a.effect?.target;
+    const label = (target?.className && typeof target.className === "string" ? "." + target.className.split(" ")[0] : target?.tagName?.toLowerCase() ?? "")
+      + " " + (a.transitionProperty ?? "@keyframes " + a.animationName);
+    seen.set(label, { label, duration: timing.duration, delay: timing.delay, easing });
+  }
+  parent.postMessage({ type: "timings", items: [...seen.values()] }, "*");
+}
+document.addEventListener("transitionrun", () => requestAnimationFrame(snapshot));
+document.addEventListener("animationstart", () => requestAnimationFrame(snapshot));
+`;
+
+function srcdoc(pair, css) {
+  const safe = (text) => text.replace(/<\/(style|script)/gi, "<\\/$1");
+  return `<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;font:14px system-ui;background:#f6f6f6;color:#111}</style>
+<style>${safe(css)}</style></head><body>${pair.html}<script>${HARNESS}<\/script></body></html>`;
+}
+
+function renderSide(el, letter, run, isWith, revealed, pair) {
+  el.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "side-head";
+  head.innerHTML = `<strong>${letter}</strong>`;
+  if (revealed) {
+    const tag = document.createElement("span");
+    tag.className = `tag ${isWith ? "with" : "without"}`;
+    tag.textContent = isWith ? "With skills" : "Without";
+    head.append(tag);
+    const score = document.createElement("span");
+    score.className = "meta";
+    score.textContent = `graders ${Math.round((run.score ?? 0) * 100)}%`;
+    head.append(score);
+  }
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.title = `Preview ${letter}`;
+  frame.srcdoc = run.css ? srcdoc(pair, run.css) : `<p style="font:14px system-ui;padding:16px">No CSS block in this reply.</p>`;
+  const timings = document.createElement("div");
+  timings.className = "timings";
+  timings.textContent = "Open it to measure what runs.";
+  timings.dataset.revealed = revealed ? "1" : "";
+  timings.hidden = !revealed;
+  frame.addEventListener("load", () => {
+    frames.set(frame.contentWindow, timings);
+    frame.contentWindow.postMessage({ type: "slow", value: slow }, "*");
+  });
+  const cssDetails = document.createElement("details");
+  cssDetails.innerHTML = "<summary>CSS</summary>";
+  const pre = document.createElement("pre");
+  pre.textContent = run.css || "(none)";
+  cssDetails.append(pre);
+  const replyDetails = document.createElement("details");
+  replyDetails.innerHTML = "<summary>Full reply</summary>";
+  const replyPre = document.createElement("pre");
+  replyPre.style.whiteSpace = "pre-wrap";
+  replyPre.textContent = run.reply;
+  replyDetails.append(replyPre);
+  // The reply often names the skill, so it stays hidden until you vote.
+  el.append(head, frame, timings, cssDetails);
+  if (revealed) el.append(replyDetails);
+}
+
+function render() {
+  frames.clear();
+  const pair = DATA.pairs[index];
+  if (!pair) {
+    document.getElementById("request").textContent = "No pairs in this run.";
+    return;
+  }
+  const vote = votes[pair.id];
+  const revealed = Boolean(vote);
+  const left = pair.withSkillOnLeft ? pair.withSkill : pair.withoutSkill;
+  const right = pair.withSkillOnLeft ? pair.withoutSkill : pair.withSkill;
+  document.getElementById("request").innerHTML = "";
+  const title = document.createElement("b");
+  title.textContent = pair.caseName;
+  document.getElementById("request").append(title, pair.request);
+  renderSide(document.getElementById("side-a"), "A", left, pair.withSkillOnLeft, revealed, pair);
+  renderSide(document.getElementById("side-b"), "B", right, !pair.withSkillOnLeft, revealed, pair);
+  document.getElementById("position").textContent = `${index + 1} / ${DATA.pairs.length}`;
+  for (const button of document.querySelectorAll("[data-vote]")) {
+    button.setAttribute("aria-pressed", String(voteToSide(pair, vote) === button.dataset.vote));
+  }
+  renderSummary();
+}
+
+// Votes are stored as with/without/same; the buttons speak in A/B.
+function sideToVote(pair, side) {
+  if (side === "same") return "same";
+  const leftIsWith = pair.withSkillOnLeft;
+  return (side === "a") === leftIsWith ? "with" : "without";
+}
+function voteToSide(pair, vote) {
+  if (!vote) return null;
+  if (vote === "same") return "same";
+  return (vote === "with") === pair.withSkillOnLeft ? "a" : "b";
+}
+
+function tally() {
+  const counts = { with: 0, without: 0, same: 0 };
+  for (const pair of DATA.pairs) if (votes[pair.id]) counts[votes[pair.id]]++;
+  return counts;
+}
+
+function renderSummary() {
+  const counts = tally();
+  const total = counts.with + counts.without + counts.same;
+  document.getElementById("summary").textContent = total
+    ? `${total}/${DATA.pairs.length} voted · with skills preferred ${counts.with} · without ${counts.without} · same ${counts.same}`
+    : `0/${DATA.pairs.length} voted`;
+}
+
+function cast(side) {
+  const pair = DATA.pairs[index];
+  votes[pair.id] = sideToVote(pair, side);
+  try { localStorage.setItem(STORE, JSON.stringify(votes)); } catch {}
+  render();
+}
+
+addEventListener("message", (event) => {
+  if (event.data?.type !== "timings") return;
+  const el = frames.get(event.source);
+  if (!el || !el.dataset.revealed) return;
+  el.innerHTML = "";
+  for (const item of event.data.items) {
+    const row = document.createElement("div");
+    row.textContent = `${item.label} · ${Math.round(item.duration)}ms${item.delay ? ` +${Math.round(item.delay)}ms` : ""} · ${item.easing}`;
+    el.append(row);
+  }
+});
+
+document.addEventListener("click", (event) => {
+  const voteButton = event.target.closest("[data-vote]");
+  if (voteButton) cast(voteButton.dataset.vote);
+});
+document.getElementById("prev").onclick = () => { index = Math.max(0, index - 1); render(); };
+document.getElementById("next").onclick = () => { index = Math.min(DATA.pairs.length - 1, index + 1); render(); };
+document.getElementById("reset").onclick = () => render();
+document.getElementById("slow").onclick = (event) => {
+  slow = !slow;
+  event.currentTarget.setAttribute("aria-pressed", String(slow));
+  for (const win of frames.keys()) win.postMessage({ type: "slow", value: slow }, "*");
+};
+document.getElementById("export").onclick = () => {
+  const payload = {
+    stamp: DATA.stamp,
+    model: DATA.model,
+    summary: tally(),
+    votes: DATA.pairs.filter((p) => votes[p.id]).map((p) => ({ id: p.id, case: p.caseName, preferred: votes[p.id] })),
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+  link.download = `taste-votes-${DATA.stamp}.json`;
+  link.click();
+};
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest("input, textarea")) return;
+  if (event.key === "1") cast("a");
+  if (event.key === "2") cast("same");
+  if (event.key === "3") cast("b");
+  if (event.key === "ArrowLeft") document.getElementById("prev").click();
+  if (event.key === "ArrowRight") document.getElementById("next").click();
+});
+
+document.getElementById("meta").textContent = `${DATA.stamp} · model ${DATA.model}`;
+render();
+</script>
+</body>
+</html>
