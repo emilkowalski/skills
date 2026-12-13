@@ -68,3 +68,7 @@ Repeat step 2 for every fix, at full speed and slowed down, with `prefers-reduce
 | Settings dialog | Clicking the page while it closed | Click was lost for 200ms | `pointer-events: none` on close (`dialog.tsx:31`) |
 
 Then list what you tried that didn't break, and anything that needs a real finger on a real phone. Link the videos if you recorded them, and say so if you only read the code.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/interrupt-ui

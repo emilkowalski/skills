@@ -111,3 +111,7 @@ Close with an explicit decision:
 - **Approve** — no feel-breaking regressions, no obvious motion that should be deleted, durations and easing within bounds, interruptibility handled where needed, reduced-motion respected.
 
 Be specific and cite `file:line`. When a value is needed (a curve, a duration, a spring config), pull the exact one from [STANDARDS.md](STANDARDS.md) rather than approximating.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/review-animations

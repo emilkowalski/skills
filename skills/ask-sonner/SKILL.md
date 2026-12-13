@@ -86,3 +86,7 @@ Climb only as far as the change requires. Exception: if you'd mark more than a f
 | Swipe-to-dismiss goes the wrong way / doesn't work | Directions derive from `position`. Override with `swipeDirections` on the Toaster. |
 | Toast shows up in every toaster | Multiple toasters need targeting: give each Toaster an `id` and pass `toasterId` in the `toast()` call. |
 | Toasts too close to the screen edge on mobile | `offset` (desktop, default 24px) and `mobileOffset` (<600px, default 16px) — numbers, CSS strings, or per-side objects. |
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/ask-sonner

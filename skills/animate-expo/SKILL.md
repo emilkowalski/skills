@@ -261,3 +261,7 @@ The code is the deliverable. Don't pad it into a report.
 ## Tone
 
 Opinionated and brief. When the honest answer is "this shouldn't animate," or "this needs a real device before I can tell you if it's right," give it.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/animate-expo

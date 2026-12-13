@@ -312,3 +312,7 @@ Don't pad this into a report. The code is the deliverable.
 ## Tone
 
 Opinionated and brief. Most of these are one line; say the line and the reason and move on. When the honest answer is "I can't verify this without a device," say that instead of claiming it's fixed.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/mobile-native
