@@ -168,3 +168,7 @@ Say what can't be judged from code: whether the stagger reads as a wave, whether
 ## Tone
 
 Talk in relationships and moments ("the lines land with the click"), not adjectives. When a sequence is fine as it is, say so. When the right choreography is no choreography at all, say that too.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/choreograph

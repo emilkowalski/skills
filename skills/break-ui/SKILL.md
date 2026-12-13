@@ -175,3 +175,7 @@ Close with where the toggle is (URL or file path), the states it has, and: "Say 
 ## Tone
 
 Matter-of-fact, never smug. The component isn't badly built; it was built against kind data, which is how nearly everything gets built. Name the break, show the value that caused it, give the fix. If nothing breaks for a field, say so. A short report on a sturdy component is a good result.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/break-ui

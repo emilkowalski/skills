@@ -220,3 +220,7 @@ Verified: from code / needs a device recording
 ```
 
 Order findings by cost: layout before paint, busy-main-thread before idle. Then stop. Apply fixes when asked.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/animation-performance

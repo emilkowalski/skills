@@ -172,3 +172,7 @@ Close with the before/after CLS per page and where the videos are.
 ## Tone
 
 Plain and visual. A layout shift is easiest to understand on video, so point at the video. Name what moved, by how much, when, and why. Don't moralize about Core Web Vitals scores: the user cares that the button moved, not that a number went over 0.1.
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/fix-layout-shift

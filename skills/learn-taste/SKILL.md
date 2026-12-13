@@ -155,3 +155,7 @@ If the session had no taste corrections, say so in one line. That's a good resul
 | `/learn-taste <sessions>` | Also read the named or most recent N session transcripts |
 | `write all` / `write 1, 3` | Write the approved items from the last report |
 | `/learn-taste prune` | Read DESIGN.md and propose merges for duplicates, fixes for contradictions, and stricter wording for vague rules. Same propose-then-stop rule |
+
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/learn-taste
