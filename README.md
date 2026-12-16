@@ -1,4 +1,10 @@
+<a href="https://aiforui.dev/">
+<img width="360" height="202" alt="opengraph-image 2" src="https://github.com/user-attachments/assets/84fca9a6-0b2b-4927-8f48-f3ce194a5c47" />
+</a>
+
 # Skills For Designers and Engineers
+
+[![skills.sh](https://skills.sh/b/emilkowalski/skills)](https://skills.sh/emilkowalski/skills)
 
 For designers and engineers to help them build better user interfaces.
 
