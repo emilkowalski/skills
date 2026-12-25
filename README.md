@@ -33,9 +33,20 @@ Or, in Claude Code, install it as a plugin:
 /plugin install emil@emilkowalski
 ```
 
-Plugin skills are namespaced, so you call them as `/emil:animate`, `/emil:review-animations`, and so on. Claude still picks them up on its own when your request matches.
+Plugin skills are namespaced, so you call them as `/emil:emil-design-eng`, `/emil:improve-animations review`, and so on. Claude still picks them up on its own when your request matches.
 
 Every skill page at [aiforui.dev/skills](https://aiforui.dev/skills) shows when to use the skill, an example of the result, and prompts to try.
+
+## Updating from an earlier version
+
+Six skills were merged into two others, so `/animate` is now part of `/emil-design-eng`, and `/review-animations` is `/improve-animations review`. The [changelog](https://aiforui.dev/skills/changelog) lists every change. If you installed with `npx skills`, update and remove the old copies:
+
+```bash
+npx skills@latest update
+npx skills@latest remove animate review-animations find-animation-opportunities remove-animations interrupt-ui animation-performance
+```
+
+Add `-g` to both if you installed them globally.
 
 ## Why use it?
 
@@ -51,15 +62,16 @@ This is your shortcut to great interfaces. A shortcut to stand out in a sea of s
 
 ## Reference
 
-- **[emil-design-eng](https://aiforui.dev/skills/emil-design-eng)** — The main skill that consists of mostly animation, but also some design advice.
-- **[animate](https://aiforui.dev/skills/animate)** — Builds an animation from scratch while choosing the correct curve, duration, properties, and so on.
+- **[emil-design-eng](https://aiforui.dev/skills/emil-design-eng)** — The main skill. Builds and polishes one piece of UI: whether it should animate at all, then the right curve, duration, properties, and exit, plus the small details that make a component feel great.
 - **[animate-expo](https://aiforui.dev/skills/animate-expo)** — The same bar, for React Native and Expo: gestures, sheets, haptics, screen transitions, and keeping motion off the JS thread.
-- **[review-animations](https://aiforui.dev/skills/review-animations)** — Review your animations in a strict way, based on my rules.
-- **[improve-animations](https://aiforui.dev/skills/improve-animations)** — Audit all the animations in your codebase and get prioritized, self-contained plans that any agent can execute.
-- **[find-animation-opportunities](https://aiforui.dev/skills/find-animation-opportunities)** — Search your UI for places that would genuinely benefit from motion, while also telling you what not to animate.
-- **[remove-animations](https://aiforui.dev/skills/remove-animations)** — The opposite of finding opportunities: remove the animations your app doesn't need, think of motion on keyboard shortcuts, fade-ins on every section, and delay on every tooltip in a group.
+- **[improve-animations](https://aiforui.dev/skills/improve-animations)** — Everything about the motion you already have. There are six ways to use it:
+  - [`review`](https://aiforui.dev/skills/review-animations): a strict review of a diff or component, ending in Block or Approve.
+  - `audit`: go through all the animations in your codebase and get prioritized, self-contained plans that any agent can execute.
+  - [`find`](https://aiforui.dev/skills/find-animation-opportunities): find the places that would genuinely benefit from motion, and what not to animate.
+  - [`remove`](https://aiforui.dev/skills/remove-animations): remove the animations your app doesn't need.
+  - [`interrupt`](https://aiforui.dev/skills/interrupt-ui): interrupt every animation halfway, and fix the ones that jump, restart, or ignore your clicks.
+  - [`performance`](https://aiforui.dev/skills/animation-performance): find out why an animation drops frames.
 - **[choreograph](https://aiforui.dev/skills/choreograph)** — Coordinate several elements that animate together: what leads, what follows, what runs in parallel, and what shouldn't move at all.
-- **[animation-performance](https://aiforui.dev/skills/animation-performance)** — Fix animations that drop frames. It includes lots of subtle issues that most agents miss.
 - **[animation-vocabulary](https://aiforui.dev/skills/animation-vocabulary)** — Get better animations from an AI by telling it exactly what you want by using the right words.
 - **[apple-design](https://aiforui.dev/skills/apple-design)** — Apple’s principles for interface design and fluid motion, distilled from their WWDC design talks and translated for the web.
 - **[gestures](https://aiforui.dev/skills/gestures)** — Build drag, swipe, and sheet interactions that track the finger 1:1, carry the speed of the release, and can be caught mid-animation.
@@ -69,7 +81,6 @@ This is your shortcut to great interfaces. A shortcut to stand out in a sea of s
 - **[mobile-native](https://aiforui.dev/skills/mobile-native)** — Make your web app feel native on a phone: sticky hover states, tap highlight flashes, the 100vh bug, inputs that zoom the page, laggy taps, safe areas, and the rest of the small fixes that separate a website from an app.
 - **[break-ui](https://aiforui.dev/skills/break-ui)** — Try to break the UI you built with worst-case data: long names, unusual emails, one-letter names, huge counts, empty lists, long labels.
 - **[fix-layout-shift](https://aiforui.dev/skills/fix-layout-shift)** — Load every page on a slow connection at mobile and desktop widths, record every layout shift (on load and after interaction), fix the cause instead of the symptom, and get a before and after video of every fix.
-- **[interrupt-ui](https://aiforui.dev/skills/interrupt-ui)** — Interrupt every animation in your app halfway, and fix the ones that jump, restart, or ignore your clicks.
 - **[learn-taste](https://aiforui.dev/skills/learn-taste)** — Run it at the end of a session. It collects every design correction you made, including the edits you made yourself, and turns each one into a rule with its reason in your `DESIGN.md`, so the next agent doesn’t make the same mistake.
 - **[ask-emil](https://aiforui.dev/skills/ask-emil)** — Not sure which skill to use? Describe your situation and it points you to the right skill, or the right sequence of them, from idea to shipped.
 - **[ask-sonner](https://aiforui.dev/skills/ask-sonner)** — Your guide to working with [Sonner](https://sonner.emilkowal.ski), my toast library. Contains setup, styling, recipes, and fixes for the most common issues.
