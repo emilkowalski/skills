@@ -16,7 +16,7 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
 
 2. **Build it.** Pick the builder by what's moving:
    - **`/pick-ui-library`** first if the task needs a dependency (dropdown, dialog, toast, drawer, command menu, drag and drop, charts). Don't let the agent hand-roll a toast.
-   - **`/animate`** for one animation on the web: whether to animate at all, then tool, properties, curve, duration, interruption, exit.
+   - **`/emil-design-eng`** for one animation or interaction on the web: whether to animate at all, then tool, properties, curve, duration, interruption, exit. Also the fallback when no narrower skill fits.
    - **`/choreograph`** when several elements move together: staggers, hero entrances, view swaps, an item leaving while siblings close the gap.
    - **`/gestures`** when the user's finger drives it: drag, swipe, sheets, snap points, swipe-to-dismiss.
    - **`/animate-expo`** for any of the above in React Native or Expo.
@@ -24,29 +24,28 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
 
 3. **Try to break it.** Before calling it done:
    - **`/break-ui`** feeds it worst-case data (long names, empty lists, huge counts, emoji, non-Latin text) behind a toggle and reports what broke.
-   - **`/review-animations`** reviews the motion in the diff against a strict bar. Default to flagging; approval is earned.
+   - **`/improve-animations review`** reviews the motion in the diff against a strict bar. Default to flagging; approval is earned.
    - **`/mobile-native`** if it runs on a phone as a web app: sticky hover, the 100vh bug, inputs that zoom, safe areas.
-   - **`/animation-performance`** if anything drops frames.
+   - **`/improve-animations performance`** if anything drops frames.
    - **`/fix-layout-shift`** if anything jumps while the page loads or after a click: late fonts, images, data, banners, buttons that move right before you tap them. It records a before and after video of every fix.
-   - **`/interrupt-ui`** if anything opens and closes: it interrupts every animation halfway and fixes the ones that jump, restart, or ignore clicks.
+   - **`/improve-animations interrupt`** if anything opens and closes: it interrupts every animation halfway and fixes the ones that jump, restart, or ignore clicks.
 
 4. **Learn from the session.** **`/learn-taste`** closes the loop. Run it at the end, in the same session, before you clear: it collects every design correction you made (including edits you made yourself) and turns each into a rule with its why, so the next agent doesn't repeat the mistake.
 
 ## Upkeep: a codebase that already exists
 
-Not feature work. Run these when you have a spare moment, or when the app "feels off".
+Not feature work. Run these when you have a spare moment, or when the app "feels off". They're all one skill, **`/improve-animations`**, used in different ways:
 
-- **The motion needs work across the app** → **`/improve-animations`**. Read-only: it audits every animation and writes prioritized, self-contained plans another agent (or a cheaper model) can execute.
-- **It feels static** → **`/find-animation-opportunities`**. Read-only: it proposes motion with exact values, and rejects everything that shouldn't move. Build the ones you accept with `/animate`.
-- **It feels slow or over-animated** → **`/remove-animations`**. Edits code, but only to subtract: motion on keyboard actions, high-frequency surfaces, decoration with no purpose.
+- **The motion needs work across the app** → **`/improve-animations audit`**. Read-only: it audits every animation and writes prioritized, self-contained plans another agent (or a cheaper model) can execute.
+- **It feels static** → **`/improve-animations find`**. Read-only: it proposes motion with exact values, and rejects everything that shouldn't move. Build the ones you accept with `/emil-design-eng`.
+- **It feels slow or over-animated** → **`/improve-animations remove`**. Edits code, but only to subtract: motion on keyboard actions, high-frequency surfaces, decoration with no purpose.
 
-These three cover different questions. If the user isn't sure which, ask whether the problem is *bad* motion, *missing* motion, or *too much* motion.
+With `review`, `interrupt`, and `performance` from the main flow, that's all six ways to use it. If the user isn't sure which, ask whether the problem is *bad* motion, *missing* motion, or *too much* motion.
 
 ## References underneath
 
 Model-invoked skills the others lean on. Reach for them directly when the **knowledge**, not a process, is what's missing.
 
-- **`/emil-design-eng`**: the core philosophy for UI polish, component interactions, and the invisible details. The fallback when no narrower skill fits.
 - **`/apple-design`**: Apple's principles for interface design and fluid, physical motion, translated for the web.
 - **`/animation-vocabulary`**: when the problem is the **word**. "What's it called when…" turns a vague description into the exact term to prompt with.
 
@@ -58,21 +57,21 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 
 | You say | Reach for |
 | --- | --- |
-| "Animate this" | `/animate` |
+| "Animate this" / "polish this button" | `/emil-design-eng` |
 | "These should come in one after another" | `/choreograph` |
 | "It doesn't follow my finger" | `/gestures` |
-| "It stutters" / "it's janky" | `/animation-performance` |
-| "Does this animation feel right?" | `/review-animations` |
-| "Make the app feel better" | `/improve-animations` |
-| "What could animate here?" | `/find-animation-opportunities` |
-| "Too much is moving" | `/remove-animations` |
+| "It stutters" / "it's janky" | `/improve-animations performance` |
+| "Does this animation feel right?" | `/improve-animations review` |
+| "Make the app feel better" | `/improve-animations audit` |
+| "What could animate here?" | `/improve-animations find` |
+| "Too much is moving" | `/improve-animations remove` |
 | "How do the best apps do this?" | `/ui-research` |
 | "Give me a few options" | `/prototype` |
 | "Which library should I use?" | `/pick-ui-library` |
 | "Works in Chrome, feels wrong on my phone" | `/mobile-native` |
 | "Try the worst case" | `/break-ui` |
 | "The page jumps while it loads" / "the button moved as I clicked" | `/fix-layout-shift` |
-| "It jumps when I click quickly" | `/interrupt-ui` |
+| "It jumps when I click quickly" | `/improve-animations interrupt` |
 | "What's that bouncy thing called?" | `/animation-vocabulary` |
 | "Stop making that mistake" | `/learn-taste` |
 

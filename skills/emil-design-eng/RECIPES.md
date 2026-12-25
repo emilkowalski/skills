@@ -169,7 +169,7 @@ Keep it short — this is one of the few animations that costs layout on every f
 
 ## Stagger a group entrance
 
-For a list or grid the user sees occasionally — not for a list they scroll past all day. For group entrances, follow `../choreograph/SKILL.md` (one entrance per container, non-uniform delays).
+For a list or grid the user sees occasionally — not for a list they scroll past all day. For group entrances, follow the `choreograph` skill (one entrance per container, non-uniform delays).
 
 ```css
 .item {
@@ -235,7 +235,7 @@ The text and background change together, in perfect sync, because they're one el
 
 ---
 
-## Scroll reveal
+## Image or section reveal on scroll
 
 Marketing surfaces only. Don't do this to functional UI a user visits daily.
 
@@ -254,9 +254,25 @@ Trigger with `IntersectionObserver`, or Motion's `useInView` with `{ once: true,
 
 ---
 
+## Comparison slider
+
+Overlay two images and clip the top one. Set the right inset from the drag position. No extra DOM elements needed.
+
+```css
+.after {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0); /* the 50% follows the handle */
+}
+```
+
+No transition while dragging: it should track the pointer 1:1.
+
+---
+
 ## Drag to dismiss
 
-The gesture recipe. Springs, not durations, because the user can reverse mid-motion.
+The short version. For snap points, sheets, or reordering use the `gestures` skill. Springs, not durations, because the user can reverse mid-motion.
 
 ```js
 // Dismiss on a flick, not just on distance
