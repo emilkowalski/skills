@@ -203,6 +203,14 @@ const pan = useMemo(() => Gesture.Pan()
   }), [onDelete, id]);
 ```
 
+**A card that can leave either way** needs the direction checked too. With `Math.abs(projected)`, a hard flick back to cancel projects past the opposite threshold and dismisses it on the other side. Only dismiss toward the side it's already on, and let a flick back win over distance:
+
+```js
+const side = Math.sign(x.get());
+const flickedBack = Math.sign(e.velocityX) === -side && Math.abs(e.velocityX) > 300;
+const dismiss = !flickedBack && side * (x.get() + project(e.velocityX)) > SWIPE_THRESHOLD;
+```
+
 Closing the gap the deleted row left is the list's job, not the row's:
 
 ```jsx

@@ -280,11 +280,17 @@ No transition while dragging: it should track the pointer 1:1.
 The short version. For snap points, sheets, or reordering use the `gestures` skill. Springs, not durations, because the user can reverse mid-motion.
 
 ```js
-// Dismiss on a flick, not just on distance
-const timeTaken = Date.now() - dragStartTime.current;
-const velocity = Math.abs(swipeAmount) / timeTaken;
+// Dismiss on a flick, not just on distance. `samples` holds { y, t } from
+// pointermove, with the release added as the last one.
+const now = performance.now();
+const recent = samples.filter((s) => now - s.t < 100);
+const elapsed = now - (recent[0]?.t ?? now);
+const velocity = elapsed ? (samples.at(-1).y - recent[0].y) / elapsed : 0; // px/ms
 
-if (Math.abs(swipeAmount) >= SWIPE_THRESHOLD || velocity > 0.11) {
+const flickedBack = Math.sign(velocity) === -Math.sign(swipeAmount) && Math.abs(velocity) > 0.11;
+const flicked = Math.sign(velocity) === Math.sign(swipeAmount) && Math.abs(velocity) > 0.11;
+
+if (!flickedBack && (flicked || Math.abs(swipeAmount) >= SWIPE_THRESHOLD)) {
   dismiss();
 }
 ```
