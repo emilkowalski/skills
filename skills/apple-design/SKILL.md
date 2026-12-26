@@ -216,10 +216,16 @@ Also: avoid full-viewport moving backgrounds, slow looping oscillations (near 0.
 @media (prefers-reduced-motion: reduce) {
   .sheet { transition: opacity 200ms ease; transform: none !important; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .toolbar { background: white; backdrop-filter: none; }
+/* After the light and dark rules, so these win. Set both the surface and its
+   text, once per theme, or dark mode ends up with light text on white. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .toolbar { background: Canvas; color: CanvasText; backdrop-filter: none; }
 }
 ```
+
+`Canvas` and `CanvasText` follow the element's `color-scheme`. In an app with its own theme class, use that theme's solid surface and text tokens instead. Check both settings on at once, in light and in dark.
+
+Don't add a dark version to an app that only has a light one. The toolbar would turn dark with the system while its text stays black.
 
 ## 15. Typography — optical sizing, tracking, leading
 

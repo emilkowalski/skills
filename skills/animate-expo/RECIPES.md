@@ -89,20 +89,21 @@ function rubberband(overshoot, dimension, constant = 0.55) {
 Every pressable in the app. This passes the frequency gate only because it's near-imperceptible: 120ms and a 3% scale, inside the 100–150ms press budget — anything longer or larger belongs to rarer moments, per step 1 in SKILL.md. No gesture, no shared value — a CSS transition is the whole implementation.
 
 ```jsx
-import Animated, { cubicBezier } from 'react-native-reanimated';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { Pressable, StyleSheet } from 'react-native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function PressableScale({ onPress, style, children }) {
   const [pressed, setPressed] = useState(false);
+  const reduced = useReducedMotion();
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       pressRetentionOffset={16}
-      style={[style, styles.press, pressed && styles.pressed]}
+      style={[style, styles.press, pressed && (reduced ? styles.dimmed : styles.pressed)]}
     >
       {children}
     </AnimatedPressable>
@@ -112,11 +113,12 @@ function PressableScale({ onPress, style, children }) {
 const styles = StyleSheet.create({
   press: {
     transform: [{ scale: 1 }],
-    transitionProperty: 'transform',
+    transitionProperty: ['transform', 'opacity'],
     transitionDuration: '120ms',
     transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
   },
   pressed: { transform: [{ scale: 0.97 }] },
+  dimmed: { opacity: 0.8 },
 });
 ```
 
@@ -199,6 +201,14 @@ const pan = useMemo(() => Gesture.Pan()
       x.set(withSpring(0, { duration: 300, dampingRatio: 1, velocity: e.velocityX }));
     }
   }), [onDelete, id]);
+```
+
+**A card that can leave either way** needs the direction checked too. With `Math.abs(projected)`, a hard flick back to cancel projects past the opposite threshold and dismisses it on the other side. Only dismiss toward the side it's already on, and let a flick back win over distance:
+
+```js
+const side = Math.sign(x.get());
+const flickedBack = Math.sign(e.velocityX) === -side && Math.abs(e.velocityX) > 300;
+const dismiss = !flickedBack && side * (x.get() + project(e.velocityX)) > SWIPE_THRESHOLD;
 ```
 
 Closing the gap the deleted row left is the list's job, not the row's:

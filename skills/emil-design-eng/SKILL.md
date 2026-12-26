@@ -110,6 +110,8 @@ Built-in CSS easings are too weak. Use these:
 --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* iOS-like drawer curve (Ionic) */
 ```
 
+**If you write `var(--ease-out)`, define it in the same answer**, unless the codebase already has it. An undefined variable makes the whole `transition` invalid, so nothing animates.
+
 Need a curve that isn't here? Take it from [easing.dev](https://easing.dev/) or [easings.co](https://easings.co/). Don't hand-roll one.
 
 **Duration:**
@@ -120,7 +122,7 @@ Need a curve that isn't here? Take it from [easing.dev](https://easing.dev/) or 
 | Tooltips, small popovers | 125–200ms |
 | Dropdowns, selects | 150–250ms |
 | Modals, drawers | 200–500ms |
-| Toasts | 400ms `ease`, Sonner's values |
+| Toasts | 400ms `ease`, Sonner's values. 200–250ms when it confirms something people do many times a day, like saving |
 | Marketing / explanatory | Can be longer |
 
 **UI animations stay under 300ms. Modals, drawers, sheets, and toasts are the documented exceptions.** A 180ms dropdown feels more responsive than a 400ms one.
@@ -141,6 +143,7 @@ Then match the motion to the component's personality. A playful component can be
 - **Transitions, not keyframes, for anything triggered rapidly**: toasts, toggles, anything a user can fire twice in a second. Transitions retarget from the current value; keyframes restart from zero.
 - **Springs for gestures**, because they carry velocity through an interruption.
 - **Exit the way it entered**, slightly faster (enter 250ms, exit 200ms). A toast that slides in from the bottom leaves through the bottom. Symmetric paths are what make swipe-to-dismiss feel obvious.
+- **A closed element that stays mounted can't be clicked or tabbed into.** `opacity: 0` hides it from the eye only, and once it closes to `scale(0.95)` instead of `scale(0)` it covers the page at almost full size. Add `visibility: hidden` to the closed state and `visibility` to the transition: it flips at the end of the exit, so the fade still shows. `pointer-events: none` alone leaves it in the tab order.
 - **Asymmetric timing where the user is deciding.** Slow on the deliberate phase (a hold-to-confirm press: 2s linear), snappy on the system response (release: 200ms ease-out).
 
 ### 7. Reduced motion and pointer gating
@@ -165,6 +168,8 @@ const closedX = reduce ? 0 : '-100%';
 ```
 
 Reduced motion means **fewer and gentler** animations, not zero. Keep transitions that aid comprehension, remove movement and position changes.
+
+The reduced-motion rule has to win. Match the specificity of the start and end states (`.popover[data-starting-style]`, not `.popover`), because that's where the movement is. And if you change `transition-property` there, restate the whole `transition`: a shorter list shifts which duration or `allow-discrete` belongs to which property.
 
 ## Reference files
 
