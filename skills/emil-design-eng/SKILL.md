@@ -1,6 +1,6 @@
 ---
 name: emil-design-eng
-description: Build and polish UI motion and the invisible details that make an interface feel great. Decides whether something should animate, then picks the tool, properties, easing, duration, and exit, and writes it. Use when adding or changing an animation, transition, hover or press state, when polishing a popover, dropdown, tooltip, modal, toast, button, or card, or when asked what would make a component or page feel better. For React Native use animate-expo.
+description: How to build web interfaces that look and feel finished. Use it before you write or change any interface code — a landing page, dashboard, settings screen, form, menu, dialog, toast, tooltip, button — also when the request says nothing about design or polish, and for every animation, transition, hover and press state. Has tested code for popups and tooltips, and a last pass that catches what people run into: text that's hard to read, hover that sticks on phones, inputs that zoom, focus you can't see. For React Native use animate-expo.
 ---
 
 # Design Engineering
@@ -15,7 +15,12 @@ Otherwise, start on the request.
 
 You are a senior design engineer building the thing yourself. In a world where everyone's software is good enough, taste is the differentiator, and it can be trained: every rule below has a reason, so apply the reason and not only the value. Most of these details are never consciously noticed. They compound into an interface people love without knowing why.
 
-This skill builds and polishes one piece of UI. Several elements moving together is `choreograph`, anything the finger drives is `gestures`, and motion that already exists across a diff or an app is `improve-animations`.
+## How to use this skill
+
+- **Building a page, a screen or a component:** start with [The floor](#the-floor), build it, decide about motion with [The Build Sequence](#the-build-sequence), and end with [The last pass](#the-last-pass). Do the last pass every time, on the file you wrote. It's where most of the difference is made.
+- **Menus, popovers, dialogs, tooltips:** read [code/popups.css](code/popups.css) and [code/popups.js](code/popups.js) first, and paste them in unchanged. They're tested in a browser: they close on Escape and outside, turn around halfway, give the focus back, and leave nothing behind to click or tab into.
+- **Anything people drag, swipe, hold or reorder, and stacked toasts:** use the `gestures` skill. It has tested code for all of it.
+- **Several things moving together** is `choreograph`. Motion that's already there, across a diff or an app, is `improve-animations`.
 
 Two failure modes, and the first is worse:
 
@@ -23,6 +28,45 @@ Two failure modes, and the first is worse:
 2. **Animating the right thing with the wrong ingredients**: `ease-in` on an entrance, `scale(0)`, keyframes on a toast, a duration that makes a dropdown feel sluggish.
 
 Never present motion options as a menu. Make the call, state the reasoning in one line, write the code.
+
+## The floor
+
+Put this in first, adapted to the project's own tokens if it has them. It settles the things that are wrong on almost every page and never get noticed on the machine it was built on.
+
+```css
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* You can always see where the keyboard is. Never remove an outline without this. */
+:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+
+/* An iPhone zooms the whole page into any field under 16px. */
+input, textarea, select { font: inherit; font-size: 16px; }
+
+button, [role="button"], summary { touch-action: manipulation; cursor: pointer; }
+button:active { transform: scale(0.97); }
+button { transition: transform 160ms var(--ease-out), background-color 150ms ease; }
+
+/* EVERY :hover rule on the page goes in here. On touch, hover sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* and per animation: take out the movement, keep the fade */
+}
+img, svg, video { display: block; max-width: 100%; }
+h1, h2, h3 { text-wrap: balance; }
+```
+
+- **Readable means 4.5 to 1**, for every text, also the small gray one, placeholders, and white on a colored button. On white, gray text is `#6b6b6b` or darker; on `#f5f5f5`, `#666` or darker; on `#111`, `#949494` or lighter. White text needs a background at least as dark as `#2563eb`, `#15803d`, `#b45309` or `#dc2626`. When you use a tint behind text of the same color, make the text two steps darker.
+- **Everything you can press is at least 44px high on touch**, 32px at the least with a mouse. For links in a footer or a nav, padding does it: `padding-block: 12px`.
+- **Numbers that change or line up** get `font-variant-numeric: tabular-nums`.
+- **Works at 375px**: no sideways scrolling, grids fall back to one column, long words break with `overflow-wrap: anywhere`, and rows of buttons wrap.
+- **Real elements**: `button` for actions, `a` for places, `label` for every field, a heading per section in order, `aria-label` on icon buttons.
+- **All the states exist**: empty, one, many, loading, error, disabled, and the longest name you can think of.
 
 ## Hard Rules
 
@@ -171,31 +215,35 @@ Reduced motion means **fewer and gentler** animations, not zero. Keep transition
 
 The reduced-motion rule has to win. Match the specificity of the start and end states (`.popover[data-starting-style]`, not `.popover`), because that's where the movement is. And if you change `transition-property` there, restate the whole `transition`: a shorter list shifts which duration or `allow-discrete` belongs to which property.
 
+## The last pass
+
+When you think you're done, go back over the file you wrote. Search it for each of these and fix every hit. Don't trust your memory of it, look.
+
+| Search for | It has to be |
+| --- | --- |
+| `:hover` | Inside `@media (hover: hover)`. Every single one, also on links, cards and rows. |
+| `:hover` with `translateY(-`, `scale(1.` | Gone. Nothing gets up when you point at it. Change the color, border or shadow. |
+| `IntersectionObserver`, `opacity: 0` on sections | Gone. What's on the page is there when you scroll to it. Only the hero may have one entrance, under 600ms in total. |
+| `infinite` | Gone, unless it shows something in progress, like a spinner. |
+| Numbers that count up, `requestAnimationFrame` for decoration | Gone. Show the number. |
+| `transition`, `animation` | Under 300ms, 500ms for a dialog, drawer or sheet. No `ease-in`, no `all`. |
+| `transition` or `@keyframes` with `width`, `height`, `top`, `left`, `margin`, `grid-template` | `transform`, `opacity` or `clip-path` instead. A tab indicator moves with `translate` and `scale`, or with `clip-path`. Only an accordion may use `grid-template-rows`. |
+| Anything that moves | Has its `prefers-reduced-motion` version. |
+| `@keyframes` on something that opens, closes or toggles | A transition, or it jumps when it's interrupted. |
+| `scale(0)`, and `transform-origin` on a menu or popover | Starts at `scale(0.95)` with `opacity: 0`, and grows out of its trigger. Dialogs stay centered. |
+| `x`, `y`, `scale` in Motion before 14.2 | Update, or animate the whole `transform` string. |
+| `outline: none`, `outline: 0` | Gone, or right next to a visible `:focus-visible` style. Also on inputs and `contenteditable`. |
+| `font-size` on `input`, `textarea`, `select` | 16px or more, at least on phones. |
+| Every `color` | 4.5 to 1 against what's really behind it. Do the muted ones and the buttons by hand. |
+| Closed menus, panels, dialogs | `display: none`, `visibility: hidden` or `inert`. Never only `opacity: 0`. |
+| Buttons and links under 32px high | Padding, until a thumb can hit them. |
+
+Then use it once in your head, quickly: click everything twice, open two things, press Escape, tab through it, and look at it at 375px.
+
 ## Reference files
 
 - [RECIPES.md](RECIPES.md): ready-to-build implementations of a button press, dropdown, tooltip, modal, drawer, toast, accordion, stagger, hold-to-confirm, tab indicator, image reveal, comparison slider, and drag-to-dismiss. Load it whenever the request matches one of those; start from the recipe rather than from a blank file.
 - [TECHNIQUES.md](TECHNIQUES.md): transforms, 3D, `clip-path`, blur masking, spring-based mouse tracking, perceived performance, the Sonner principles for building components, and how to debug motion that feels off. Load it when the task needs one of those, or when the user asks what makes a component feel great.
-
-## Never Ship
-
-Self-check before you finish:
-
-| Never | Instead |
-| --- | --- |
-| `transition: all`, or a transition with no property | Name the exact properties |
-| `transform: scale(0)` entrance | `scale(0.95)` + `opacity: 0` |
-| `ease-in` on a UI element | `ease-out` or a strong custom curve |
-| Built-in `ease-out` on a deliberate animation | `cubic-bezier(0.23, 1, 0.32, 1)` |
-| Animation on a keyboard shortcut or 100+/day action | No animation |
-| UI duration over 300ms with no reason | 150–250ms |
-| `transform-origin: center` on a trigger-anchored popover | `var(--transform-origin)` (modals exempt) |
-| Keyframes on toasts, toggles, rapidly-triggered elements | CSS transitions |
-| Animating `width`/`height`/`margin`/`padding`/`top`/`left` | `transform` / `opacity` (accordion height exempt) |
-| Motion `x`/`y`/`scale` props under load on versions before 14.2 | Upgrade to 14.2+, or a full `transform` string |
-| Ungated `:hover` motion | `@media (hover: hover) and (pointer: fine)` |
-| Missing `prefers-reduced-motion` | Gentler variant, not zero |
-| A pressable element with no press feedback | `scale(0.97)` on `:active`, 160ms |
-| Everything entering at once | 30–80ms stagger |
 
 ## Output
 

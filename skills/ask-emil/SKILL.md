@@ -16,7 +16,7 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
 
 2. **Build it.** Pick the builder by what's moving:
    - **`/pick-ui-library`** first if the task needs a dependency (dropdown, dialog, toast, drawer, command menu, drag and drop, charts). Don't let the agent hand-roll a toast.
-   - **`/emil-design-eng`** for one animation or interaction on the web: whether to animate at all, then tool, properties, curve, duration, interruption, exit. Also the fallback when no narrower skill fits.
+   - **`/emil-design-eng`** for building anything on the web: a page, a screen, a component, or one animation. It has a floor to start from, tested popups and tooltips, the motion decisions, and a last pass over what you wrote.
    - **`/choreograph`** when several elements move together: staggers, hero entrances, view swaps, an item leaving while siblings close the gap.
    - **`/gestures`** when the user's finger drives it: drag, swipe, sheets, snap points, swipe-to-dismiss.
    - **`/animate-expo`** for any of the above in React Native or Expo.
@@ -57,7 +57,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 
 | You say | Reach for |
 | --- | --- |
-| "Animate this" / "polish this button" | `/emil-design-eng` |
+| "Build this page" / "animate this" / "polish this button" | `/emil-design-eng` |
 | "These should come in one after another" | `/choreograph` |
 | "It doesn't follow my finger" | `/gestures` |
 | "It stutters" / "it's janky" | `/improve-animations performance` |
