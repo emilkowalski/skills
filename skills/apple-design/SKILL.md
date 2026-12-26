@@ -225,6 +225,8 @@ Also: avoid full-viewport moving backgrounds, slow looping oscillations (near 0.
 
 `Canvas` and `CanvasText` follow the element's `color-scheme`. In an app with its own theme class, use that theme's solid surface and text tokens instead. Check both settings on at once, in light and in dark.
 
+Don't add a dark version to an app that only has a light one. The toolbar would turn dark with the system while its text stays black.
+
 ## 15. Typography — optical sizing, tracking, leading
 
 Apple designs type to change shape with size; the same discipline applies on the web. (From *The Details of UI Typography*, WWDC 2020.)
