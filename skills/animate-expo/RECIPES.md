@@ -89,36 +89,40 @@ function rubberband(overshoot, dimension, constant = 0.55) {
 Every pressable in the app. This passes the frequency gate only because it's near-imperceptible: 120ms and a 3% scale, inside the 100–150ms press budget — anything longer or larger belongs to rarer moments, per step 1 in SKILL.md. No gesture, no shared value — a CSS transition is the whole implementation.
 
 ```jsx
-import Animated from 'react-native-reanimated';
+import Animated, { cubicBezier } from 'react-native-reanimated';
 import { Pressable, StyleSheet } from 'react-native';
 
-function PressableScale({ onPress, children }) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function PressableScale({ onPress, style, children }) {
   const [pressed, setPressed] = useState(false);
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
-      hitSlop={12}
       pressRetentionOffset={16}
+      style={[style, styles.press, pressed && styles.pressed]}
     >
-      <Animated.View style={[styles.box, pressed && styles.pressed]}>{children}</Animated.View>
-    </Pressable>
+      {children}
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
+  press: {
     transform: [{ scale: 1 }],
     transitionProperty: 'transform',
     transitionDuration: '120ms',
-    transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
   },
   pressed: { transform: [{ scale: 0.97 }] },
 });
 ```
 
-`setState` is fine here — it fires twice per press, not per frame. `hitSlop` brings a small icon up to the 44pt target without growing it; `pressRetentionOffset` stops a slight finger drift from cancelling.
+**A custom curve is `cubicBezier(…)`, imported from Reanimated, never the CSS string.** `'cubic-bezier(0.23, 1, 0.32, 1)'` throws `Invalid predefined timing function` as soon as the component renders. Only the keywords (`'ease'`, `'ease-out'`, `'linear'`) work as strings.
+
+`setState` is fine here — it fires twice per press, not per frame. The button's own style stays on the pressable, so `flex`, margins and the touch area keep working; moving it to an inner view changes the layout. `pressRetentionOffset` stops a slight finger drift from cancelling. Only add `hitSlop` when the visual is under 44pt, like a bare icon: on a full-size button it steals taps from its neighbours.
 
 ---
 
