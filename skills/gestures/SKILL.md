@@ -1,61 +1,108 @@
 ---
 name: gestures
-description: Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture — drawers, sheets, swipe-to-dismiss toasts and cards, drag-to-reorder, pull-to-refresh, hold-to-confirm — or when a gesture feels laggy, disconnected from the finger, jumps on release, or can't be caught mid-animation. Triggers on — gesture, drag, swipe, fling, sheet, snap points, Base UI Drawer, Vaul, Motion drag props, rubber-band, pull to refresh, hold to delete, touch-action, "doesn't follow my finger", "jumps when I let go", "can't grab it mid-animation".
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, resizable panels — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
-# Gesture-Driven UI
+# Gestures
 
-How to build gestures that feel physical. A gesture is direct manipulation: while the finger is down, the UI is the finger; the moment it lifts, physics takes over. Every rule below follows from that split.
+## Initial Response
 
-## First decision: build it, or use a solution that exists?
+If the user runs this skill on its own, with no request attached, reply only with:
 
-Doing a drawer gesture *right* means momentum-based dragging, overlay opacity matched to drag progress, velocity-aware dismissal, focus trapping, and Escape-to-close. That is weeks of edge cases, not an afternoon. **For a bottom sheet / drawer, default to [Base UI's Drawer](https://base-ui.com/react/components/drawer)** (`@base-ui/react/drawer`): swipe-to-dismiss, snap points, and focus trapping, because this is hard to hand-roll. If the project already uses another drawer library, such as Vaul, keep it. Build the gesture yourself only when no library covers the interaction (custom swipe cards, bespoke drag interactions). When unsure, read `../pick-ui-library/SKILL.md`.
+> I'm ready to help you build gestures that feel native, my knowledge comes from Emil Kowalski's design engineering philosophy.
 
-## The two phases of every gesture
+Otherwise, start on the request.
 
-Walk this split for any gesture you build. Mixing the phases up is the #1 cause of gestures that feel wrong.
+## Start from the tested code
 
+Gestures look easy and are full of things you only notice with a finger on the glass. The files in [code/](code/) already handle them, and every one was tested in a browser with real touch, mouse and keyboard input. So:
+
+1. **Find what you're building in the table and read those files.** Do this before you write any code, also for something small.
+2. **Paste them in unchanged**, comments included, and write your own markup, styles and calls around them. Don't rewrite them from memory, shorten them, or write a second version of something they already do.
+3. **Nothing fits?** Build it on `drag.js` and `spring.js`. Never write your own pointer handlers.
+
+| Building | Read | The call |
+| --- | --- | --- |
+| Swipe cards, swipe to dismiss | `drag.js` `spring.js` | see [A card you swipe away](#a-card-you-swipe-away) |
+| Row with swipe actions | `drag.js` `spring.js` | see [A row with actions behind it](#a-row-with-actions-behind-it) |
+| Bottom sheet, drawer | `drag.js` `spring.js` `sheet.js` `sheet.css` | `sheet(el, { stops: [0.3, 0.95] })` |
+| Carousel, gallery, onboarding steps | `drag.js` `carousel.js` | `carousel(strip, { previous, next, dots })` |
+| Range filter, slider, before/after picture, scrubber | `drag.js` `slider.js` | `slider(track, { min, max, values })` |
+| Reorder a list | `drag.js` `spring.js` `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
+| Board with columns | `drag.js` `spring.js` | see [Between columns](#between-columns) |
+| Pull to refresh | `drag.js` `spring.js` `pull.js` `pull.css` | `pull(list, { refresh })` |
+| Hold to confirm | `hold.js` | `hold(button, { time: 1500, run })` |
+| Stacked toasts | `drag.js` `spring.js` `toasts.js` `toasts.css` | `toast("Saved", { action })` |
+| Card that opens into its full view | `spring.js` `expand.js` | `expand(dialog, { fill })` |
+| Resizable panel | `drag.js` | `move: ({ x }) => setWidth(x)`, plus arrow keys on the handle |
+
+Menus, popovers, dialogs and tooltips aren't gestures. Their tested code is in `../emil-design-eng/code/`.
+
+**In plain HTML**, put the CSS in your `<style>` and the scripts at the end of the body in the order of the table. **In React**, keep the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.
+
+## What the code can't decide for you
+
+- **Everything a gesture does also has a button.** Swiping is a shortcut. Archive, skip, next, move up and close need something to click, for a mouse, a keyboard and a screen reader. Keep it visible, or show it on hover and focus.
+- **Undo instead of asking.** A swipe that removes something puts up a toast with Undo, and Undo puts it back where it was.
+- **It leaves the way it was thrown**, past the edge of the window, and at the speed it left the finger. It enters and exits on the same side.
+- **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
+- **Derive the rest from the position.** Backdrop, badge, scale of the card behind: all calculated from the same number in the same place, so they can't get out of step.
+- **One entrance at a time.** The next card is already there, in its place and at rest, when the one on top leaves.
+- **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump.
+- **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
+
+## A card you swipe away
+
+```js
+const OUT = () => innerWidth;
+function deal(card) {
+  let gone = false;
+  const x = spring(0, (n) => {
+    card.style.transform = `translateX(${n}px) rotate(${n / 24}deg)`;
+    card.style.setProperty("--keep", Math.max(0, Math.min(1, n / 100)));
+    card.style.setProperty("--skip", Math.max(0, Math.min(1, -n / 100)));
+  });
+  const throwOut = (side, velocity = 0) => {
+    if (gone) return;
+    gone = true;
+    card.inert = true;
+    decide(card, side); // update the data and show the next card right away
+    x.to(side * OUT() * 1.2, velocity).then(() => card.remove());
+  };
+  drag(card, {
+    axis: "x",
+    when: () => !gone,
+    start: () => ({ x: x.grab() }),
+    move: ({ x: n }) => x.set(n),
+    end({ x: n, vx, cancelled }) {
+      const to = cancelled ? 0 : aim(n, vx, [-OUT() / 2, 0, OUT() / 2]);
+      if (to) throwOut(Math.sign(to), vx);
+      else x.to(0, vx);
+    },
+  });
+  return { left: () => throwOut(-1), right: () => throwOut(1) };
+}
 ```
-Is the pointer currently down?
-├── Yes → TRACK phase: position maps 1:1 to the pointer.
-│         No easing. No duration. No spring. The element IS the finger.
-└── No  → RELEASE phase: physics finishes the motion.
-          A spring seeded with the release velocity, or a CSS transition
-          when the component is CSS-only (Base UI Drawer, hold-to-confirm). Never a keyframe.
-```
 
-### Track phase rules
+- The buttons and the arrow keys call the same `left` and `right`. Pressing them fast works, because the next card doesn't wait for the last one to land.
+- Only the top card is reachable: the ones behind are `inert`. After a decision, say it in a `role="status"` element: "Kept Mila. Next: Noa."
+- Undo deals the card again and brings it in from the side it left.
 
-- **1:1 means 1:1.** Drive position from a `useMotionValue` (or direct `transform` writes), never a spring or a transition — a spring during tracking makes the element trail the finger and feel disconnected, like dragging something through syrup.
-- **Write `transform` directly on the dragged element.** Never update a CSS variable on a parent to move children: CSS variables are inheritable, so every change recalculates styles for all descendants. This exact bug made Vaul's drag laggy past ~20 list items; setting `transform` on the element fixed it.
-- **No React state per move event.** A re-render every pointermove drops frames. Motion values and direct style writes bypass the render cycle.
-- **Rubber-band at the edges.** Dragging past a boundary should move the element a fraction of the distance (Motion: `dragElastic` ≈ 0.2), not stop dead — hard stops feel like hitting a wall; resistance communicates "there's nothing further" physically.
+## A row with actions behind it
 
-### Release phase rules
+The row slides over two colored backs. It's `drag` on the x axis with `aim(x, vx, [-width, 0, width])`, and the page keeps scrolling because `drag` leaves up and down to the browser.
 
-- **Custom drags finish with a spring, seeded with the gesture's velocity.** The element should leave the finger at the speed it was moving. A fixed-duration ease here makes every fling land identically, which reads as fake.
-- **Dismiss on distance OR velocity.** Passing a distance threshold (~40–50% of travel) dismisses, but so does a fast flick over a short distance. In Motion, read the distance from `onDragEnd`'s `info.offset` and track the speed yourself (see below). Distance-only thresholds make flicks feel ignored. The flick has to point the way the element is going (`Math.sign(velocity) === Math.sign(offset)`), or a quick flick back to cancel dismisses it. A flick back also wins over distance: past the threshold and moving home again still means cancel. If the finger rests before lifting, its speed is zero. Use the speed of the last move, or zero if that was more than ~50ms before the release: a finger that stopped sends no more moves, so the last one still looks fast. Averaging over a longer window hides a quick change of direction.
-- **Bounce belongs only at the end of a drag.** A drag applies force — like throwing a ball at a wall — so a slight bounce on release feels physical. The same element closed by a button press gets **zero** bounce: no force was applied. Keep bounce at 0.1–0.3, and remember bounce scales inversely with element size (smaller elements need more bounce to read the same).
-- **A cancelled gesture isn't a release.** `pointercancel` fires when the browser takes over, usually to scroll. Always return to rest and skip both tests. Motion calls `onDragEnd` for it too, so check `event.type === "pointercancel"`.
-- **Leave the screen, not the box.** Animate a dismissed element past the edge of the viewport. One card width isn't enough on a wide screen, and it pops out of view while still visible.
-- **Snap-back is fast.** If the gesture doesn't pass the threshold, return quickly with the spring — a slow snap-back feels like the UI is disagreeing with the user in slow motion.
+- Fade in the back's icon from 0 to 72px, and give it a small step in scale when letting go would do it.
+- When it goes: slide the row out, then collapse the gap. Collapse with `grid-template-rows: 1fr → 0fr` on a wrapper, 200ms, and remove it after.
+- The actions are also buttons in the row, shown on `:hover` and `:focus-within`, and always on screens without hover.
 
-## Interruptibility is non-negotiable
+## Between columns
 
-The user must be able to catch a sheet mid-close and drag it back. Springs allow this: when retargeted mid-flight they keep their current velocity, so the redirect is seamless. CSS `@keyframes` restart from zero and cannot be caught — this is why Sonner's early CSS enter animation made toasts jump when a second toast arrived. **Never use a keyframe animation on anything a gesture can touch.** CSS transitions and springs only. When you track the position yourself, read where the element is on screen right now (`getComputedStyle(el).transform`) on pointer down. Your state already holds the target, so starting from that makes it jump.
+`drag` with `axis: "both"` from the card. While it's dragged, the card is `position: fixed` at its size, with a gap of the same height where it would land. Find that place with `document.elementsFromPoint`, not from the event's target. On drop, spring from where it is to the gap, then put it in the list. Near an edge, scroll the board or the column. For the keyboard, give each card a menu with "Move to …" for every column.
 
-## Linked values
+## If you write in Motion
 
-The dragged element is rarely alone — an overlay fades, the page behind scales. Derive these from drag progress, don't animate them separately:
-
-```jsx
-const y = useMotionValue(0);
-const overlayOpacity = useTransform(y, [0, drawerHeight], [1, 0]);
-```
-
-One source of truth means the overlay is always exactly as faded as the drawer is dismissed — including mid-gesture, including when the user reverses. Two separate animations drift apart the moment a gesture is interrupted.
-
-## Motion drag props
+Motion's `drag` does the tracking well, but three things need care. The full version for a sheet:
 
 ```jsx
 const y = useMotionValue(0);
@@ -83,52 +130,26 @@ const last = useRef({ t: 0, velocity: 0 });
 />
 ```
 
-Don't use `info.velocity` for the decision: Motion averages it over 100ms, so a quick flick back can still read as moving forward.
+- **Don't use `info.velocity` to decide.** Motion averages it over 100ms, so a quick flick back still reads as moving forward.
+- **`dragMomentum` is on by default.** Right for a flung card, wrong for anything that should stop where the finger stops.
+- **Write `transform` on the element that moves**, never a CSS variable on a parent: that recalculates the styles of everything inside. This exact bug made Vaul's drag laggy past about 20 list items.
 
-`dragMomentum` is on by default — right for a flung card, wrong for a simple reposition; disable it when the element should stop where the finger stops. The example above disables it because `onDragEnd` hands the release to its own spring. `dragConstraints` takes a ref or bounds object.
+With Base UI's Drawer, use `cubic-bezier(0.32, 0.72, 0, 1)` over 500ms, and turn the transition off with `[data-swiping]` while the finger is down. A small floating drawer takes 200ms. Mark things inside that shouldn't start a drag with `data-base-ui-swipe-ignore`.
 
-## Sheets without springs: the iOS sheet curve
+## Before you're done
 
-Base UI's Drawer is unstyled, so its motion is yours to write. Use the curve Vaul uses to mimic the iOS sheet with pure CSS: `cubic-bezier(0.32, 0.72, 0, 1)` over **500ms**. The curve is extremely steep at the start — that's what lets a 500ms duration still feel snappy while landing with a spring-like gentle settle. Three rules for it:
+Go through these in your own file. Each one is something people run into in the first minute:
 
-- A **small floating drawer** (not touching the screen edge) should override to ~200ms — the 500ms iOS timing only reads right on a full-width edge-attached sheet:
-  ```css
-  .DrawerPopup    { transition: transform 0.2s cubic-bezier(0.165, 0.84, 0.44, 1); }
-  .DrawerBackdrop { transition: opacity  0.2s cubic-bezier(0.165, 0.84, 0.44, 1); }
-  ```
-- **The component must feel like a single entity.** If the drawer opens in 200ms, its height changes and content crossfades must live in the same timing family — one slow sub-animation makes the whole thing feel broken.
-- **No transition while the finger is down.** The popup has `data-swiping` during a drag, so turn the transition off there (`.DrawerPopup[data-swiping] { transition: none; }`), or the drawer trails the finger.
+- [ ] The tested files are in there unchanged, and nothing else listens to `pointermove` or `touchmove`.
+- [ ] Every gesture also has a button, and the keyboard reaches it. Nothing hidden can be reached.
+- [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
+- [ ] Nothing covers the controls on a 375px phone, and nothing scrolls sideways.
+- [ ] Images can't be dragged out or selected: `draggable="false"` and `user-select: none` on what moves.
+- [ ] Buttons are at least 44px high on touch, and hover styles sit in `@media (hover: hover)`.
+- [ ] What changed is announced in a `role="status"` element, and the focus isn't lost when something is removed.
+- [ ] Empty, first and last: no more cards, one item, the last slide.
 
-Mark interactive children with `data-base-ui-swipe-ignore` so pressing a button inside the drawer doesn't start a drag. On a widget that scrolls along one axis, like a horizontal row of chips, set it to `x` so vertical drags still move the drawer. With Vaul, the attribute is `data-vaul-no-drag`.
-
-## Spatial consistency
-
-**An element dismisses in the direction it entered.** Sonner's toast slides up from the bottom, so swipe-down dismisses it — enter and exit share one axis, which is what makes the gesture feel discoverable and intuitive without instruction. A gesture that dismisses along an axis the element never moved on has to be learned; one that reverses the entrance is *felt*.
-
-## Hold gestures are asymmetric
-
-Hold-to-delete and similar press-and-hold interactions use **`linear`** during the hold — the animation visualizes time passing, and time passes linearly; any other curve lies about how long is left. On release before completion, snap back fast with `ease-out`. The deliberate phase is slow and honest; the cancel is instant. Symmetric timing here is a bug.
-
-Fire the action from a timer you start on press, not from `transitionend`. A second press while the fill drains reverses the transition, and browsers shorten a reversed transition, so the action can fire early. Start the fill from empty on every press, so it always shows the time that's left.
-
-Sliding off the button cancels. On touch, `pointerleave` won't tell you: the browser captures the pointer for the element you pressed. Check on `pointermove` that the finger is still inside the button's box.
-
-## Touch checklist
-
-Run through this for every gesture you ship:
-
-- **Test on a real phone** — hit the dev server by local IP. Trackpad simulation lies about touch, and a 60Hz desktop monitor hides opacity-transition roughness that a 120Hz phone shows.
-- **Hit targets ≥ 44×44px.** Enlarge small visual targets with an invisible `::before` hitbox instead of growing the layout.
-- **`touch-action`** on the drag axis (`touch-action: pan-x` for a vertical drag, etc.) so the browser doesn't fight the gesture with native scrolling.
-- **Gate hover effects** behind `@media (hover: hover) and (pointer: fine)` — touch fires phantom hovers on tap.
-
-## Reduced motion
-
-Tracking is direct manipulation — the user is producing the motion — so it stays. What reduces: momentum flings, bounce, and any decorative motion around the gesture. On release under `prefers-reduced-motion`, settle with a short opacity/position change instead of a bouncy spring.
-
-## When it still feels wrong
-
-A "weird" spring is usually fixed by increasing `damping`. A gesture that stutters is a performance problem — check the track-phase rules above first, then use `/improve-animations performance`. To diagnose a feeling you can't name, record the gesture and scrub it frame by frame.
+If you can't try it on a phone, say so, and say what to try first.
 
 ---
 

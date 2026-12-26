@@ -1,0 +1,16 @@
+.pull {
+  display: grid;
+  place-items: center;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  color: var(--pull-color, currentColor);
+}
+.pull[data-busy] svg {
+  animation: pull-spin 700ms linear infinite;
+}
+@keyframes pull-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

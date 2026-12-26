@@ -1,0 +1,78 @@
+/**
+ * Pull down at the top of a list to refresh it. Needs drag.js and spring.js.
+ *
+ *   pull(list, { refresh: async () => { … } });
+ *
+ * `list` is the element that scrolls, or document.documentElement. The spinner
+ * is made for you, with class="pull", and turns with the finger. It also has
+ * data-ready once letting go will refresh, and data-busy while it does. Always
+ * keep a normal refresh button too: a mouse and a keyboard can't pull.
+ */
+function pull(list, { refresh, reach = 72 } = {}) {
+  const page = list === document.documentElement;
+  const content = page ? document.body : list;
+  const spinner = document.createElement("div");
+  spinner.className = "pull";
+  spinner.setAttribute("aria-hidden", "true");
+  spinner.innerHTML =
+    '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="0 100"/></svg>';
+  const ring = spinner.querySelector("circle");
+  const status = document.createElement("div");
+  status.setAttribute("role", "status");
+  status.style.cssText =
+    "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
+  content.prepend(spinner, status);
+  let busy = false;
+
+  // The browser's own pull to refresh would come on top of this one.
+  list.style.overscrollBehaviorY = "contain";
+  // At the top, up is scrolling and down is ours. Anywhere else both scroll.
+  const allow = () =>
+    (list.style.touchAction = list.scrollTop > 0 ? "pan-y" : "pan-down");
+  (page ? window : list).addEventListener("scroll", allow, { passive: true });
+
+  const y = spring(0, (n) => {
+    const share = Math.min(1, n / reach);
+    spinner.style.height = `${Math.max(0, n)}px`;
+    spinner.style.opacity = share;
+    if (busy) return;
+    ring.setAttribute("stroke-dasharray", `${share * 80} 100`);
+    spinner.firstChild.style.rotate = `${share * 270}deg`;
+    spinner.toggleAttribute("data-ready", n >= reach);
+  });
+
+  async function run(velocity) {
+    if (busy) return;
+    busy = true;
+    spinner.toggleAttribute("data-busy", true);
+    status.textContent = "Refreshing";
+    y.to(reach * 0.8, velocity);
+    try {
+      // Long enough to see that something happened.
+      await Promise.all([refresh(), new Promise((r) => setTimeout(r, 500))]);
+      status.textContent = "Up to date";
+    } catch {
+      status.textContent = "Couldn’t refresh";
+    }
+    await y.to(0);
+    busy = false;
+    spinner.removeAttribute("data-busy");
+    spinner.removeAttribute("data-ready");
+  }
+
+  drag(list, {
+    axis: "y",
+    when: ({ dy, type }) =>
+      dy > 0 && list.scrollTop <= 0 && !busy && type !== "mouse",
+    start: () => ({ y: y.grab() }),
+    // It gets heavier the further you pull.
+    move: ({ y: n }) => y.set(rubber(n, 0, 0, 260)),
+    end({ vy, cancelled }) {
+      // Pushing back up means never mind.
+      if (!cancelled && y.get() >= reach && vy > -200) return run(vy);
+      y.to(0);
+    },
+  });
+  allow();
+  return { refresh: () => run() };
+}
