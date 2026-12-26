@@ -85,9 +85,9 @@ CSS **transitions** retarget from the current state mid-animation; **keyframes**
 - **Asymmetric timing**: slow where the user is deciding, fast where the system responds. Symmetric timing on a press-and-release or a hold is a finding.
   ```css
   .overlay { transition: clip-path 200ms var(--ease-out); }     /* release: fast */
-  .button:active .overlay { transition: clip-path 2s linear; }  /* press: slow, deliberate */
+  .button[data-holding] .overlay { transition: clip-path 2s linear; }  /* press: slow, deliberate */
   ```
-- **Drags**: dismiss on velocity as well as distance (over `~0.11px/ms` in the last 50ms before the release, toward the way out; a flick back cancels), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
+- **Drags**: dismiss on velocity as well as distance (the last move faster than `~0.11px/ms` toward the way out; a flick back cancels), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
 
 Hunt for: `@keyframes` on toasts/toggles/rapidly-triggered UI, gesture handlers that tween with fixed-duration keyframes, drags that only dismiss past a distance threshold, hard stops at drag boundaries.
 

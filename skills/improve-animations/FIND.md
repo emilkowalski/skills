@@ -80,7 +80,7 @@ Sweep for these seams — each is a known class of genuine opportunity:
 - A grid or list that pops in all at once on a page users see occasionally → 30–80ms stagger, non-uniform, one entrance per container (see the `choreograph` skill); decorative, must never block interaction
 
 **Gesture seams**
-- Draggable/swipeable elements that snap with no physics → springs (`{ type: "spring", duration: 0.5, bounce: 0.2 }`, bounce 0.1–0.3), velocity-based dismissal (over `~0.11px/ms` in the last 50ms before the release, toward the way out; a flick back cancels), rubber-banding at boundaries instead of hard stops
+- Draggable/swipeable elements that snap with no physics → springs (`{ type: "spring", duration: 0.5, bounce: 0.2 }`, bounce 0.1–0.3), velocity-based dismissal (the last move faster than `~0.11px/ms` toward the way out; a flick back cancels), rubber-banding at boundaries instead of hard stops
 
 **The delight budget**
 - Rare, high-emotion moments rendered flat — first-run, empty states, success/completion, celebration. These are the only places bounce, stagger generosity, or a longer beat are welcome.
