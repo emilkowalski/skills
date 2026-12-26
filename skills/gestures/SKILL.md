@@ -67,9 +67,10 @@ const y = useMotionValue(0);
   dragElastic={0.2}
   dragMomentum={false}
   onDragEnd={(e, info) => {
-    const cancelled = e.type === 'pointercancel';
-    if (!cancelled && (info.offset.y > threshold || info.velocity.y > 500)) dismiss();
-    else animate(y, 0, { type: 'spring', duration: 0.5, bounce: 0.2, velocity: info.velocity.y });
+    const { offset, velocity } = info;
+    const changedMind = e.type === 'pointercancel' || velocity.y < -200; // taken over, or flicked back
+    if (!changedMind && (offset.y > threshold || velocity.y > 500)) dismiss();
+    else animate(y, 0, { type: 'spring', duration: 0.5, bounce: 0.2, velocity: velocity.y });
   }}
 />
 ```

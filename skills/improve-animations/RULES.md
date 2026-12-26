@@ -87,7 +87,7 @@ CSS **transitions** retarget from the current state mid-animation; **keyframes**
   .overlay { transition: clip-path 200ms var(--ease-out); }     /* release: fast */
   .button:active .overlay { transition: clip-path 2s linear; }  /* press: slow, deliberate */
   ```
-- **Drags**: dismiss on velocity as well as distance (`Math.abs(distance)/elapsedMs > ~0.11`), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
+- **Drags**: dismiss on velocity as well as distance (over `~0.11px/ms` in the last 100ms before the release, toward the way out; a flick back cancels), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
 
 Hunt for: `@keyframes` on toasts/toggles/rapidly-triggered UI, gesture handlers that tween with fixed-duration keyframes, drags that only dismiss past a distance threshold, hard stops at drag boundaries.
 
