@@ -45,7 +45,7 @@ Find other curves at [easing.dev](https://easing.dev/) or [easings.co](https://e
 | Tooltips, small popovers | 125–200ms |
 | Dropdowns, selects | 150–250ms |
 | Modals, drawers | 200–500ms |
-| Toasts | 400ms `ease`, Sonner's values |
+| Toasts | 400ms `ease`, Sonner's values. 200–250ms when it confirms something people do many times a day, like saving |
 | Marketing / explanatory | Can be longer |
 
 A 180ms dropdown feels more responsive than a 400ms one. Exits run slightly faster than entrances (enter 250ms, exit 200ms).
@@ -78,14 +78,16 @@ CSS **transitions** retarget from the current state mid-animation; **keyframes**
 @keyframes slideIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
 ```
 
+**Name the element that gets interrupted before you report this.** The same element has to change target while it's still moving: a menu toggled twice, a toast dismissed or swiped before it settles, older toasts moving up to make room for a new one. A new toast is a new element, so a burst doesn't restart the ones already on screen, and a one-shot keyframe entrance on something that never changes course is fine. When the problem is too many arriving at once, the fix is less travel, less time, or grouping them.
+
 - **Entry without JS**: `@starting-style`, with a `data-mounted` attribute set in `useEffect` as the legacy fallback.
 - **Springs for gestures**, because they carry velocity when interrupted: `{ type: "spring", duration: 0.5, bounce: 0.2 }` (Apple-style, recommended) or `{ type: "spring", mass: 1, stiffness: 100, damping: 10 }` (more control). Keep bounce at 0.1–0.3; reserve visible bounce for drag-to-dismiss and playful moments.
 - **Asymmetric timing**: slow where the user is deciding, fast where the system responds. Symmetric timing on a press-and-release or a hold is a finding.
   ```css
   .overlay { transition: clip-path 200ms var(--ease-out); }     /* release: fast */
-  .button:active .overlay { transition: clip-path 2s linear; }  /* press: slow, deliberate */
+  .button[data-holding] .overlay { transition: clip-path 2s linear; }  /* press: slow, deliberate */
   ```
-- **Drags**: dismiss on velocity as well as distance (`Math.abs(distance)/elapsedMs > ~0.11`), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
+- **Drags**: dismiss on velocity as well as distance (the last move faster than `~0.11px/ms` toward the way out; a flick back cancels), damp past boundaries with rising friction instead of a hard stop, capture the pointer once the drag starts, and ignore extra touch points (`if (isDragging) return`).
 
 Hunt for: `@keyframes` on toasts/toggles/rapidly-triggered UI, gesture handlers that tween with fixed-duration keyframes, drags that only dismiss past a distance threshold, hard stops at drag boundaries.
 
@@ -116,6 +118,10 @@ Hunt for: `transition: all`, animated layout properties, Motion shorthand props 
 ```
 
 Reduced motion means fewer and gentler animations, **not zero**. Keep transitions that aid comprehension, remove position changes. In JS, use `useReducedMotion()` and branch the transform values.
+
+The reduced-motion rule has to win. Match the specificity of the start and end states (`.popover[data-starting-style]`, not `.popover`), because that's where the movement is. And if you change `transition-property` there, restate the whole `transition`: a shorter list shifts which duration or `allow-discrete` belongs to which property.
+
+- **A closed element that stays mounted can't be clicked or tabbed into.** `opacity: 0` hides it from the eye only, and once it closes to `scale(0.95)` instead of `scale(0)` it covers the page at almost full size. Add `visibility: hidden` to the closed state and `visibility` to the transition: it flips at the end of the exit, so the fade still shows. `pointer-events: none` alone leaves it in the tab order.
 
 Hunt for: movement with no `prefers-reduced-motion` handling, ungated `:hover` motion, reduced-motion implementations that remove all feedback.
 
