@@ -1,19 +1,8 @@
----
-name: animation-performance
-description: Keep web animations inside the frame budget — animate composite-only properties, keep motion off the main thread when the page is busy, and find the cause when an animation drops frames. Use when an animation is janky, choppy, stutters, or drops frames; when choosing which property to animate; when deciding between CSS and JS animation on performance grounds; or when reaching for `will-change` or GPU layers. For choosing easing, duration, or whether to animate at all use animate; for reviewing motion as a whole use review-animations.
----
+# Performance
 
-# Animation Performance
+One of the six ways to use `improve-animations`. **Diagnoses first, and edits code only when asked to fix it.** Finds why an animation drops frames, and gets it back inside the frame budget.
 
-## Initial Response
-
-If the user runs this skill on its own, with no request attached, reply only with:
-
-> I'm ready to find out why your animation drops frames and make it smooth, my knowledge comes from Emil Kowalski's design engineering philosophy.
-
-Otherwise, start on the request.
-
-A diagnostic skill. It does one thing: make motion land every frame. It does not pick easing or duration (that's `animate`), judge whether the motion should exist (that's `review-animations`), or handle React Native's threads (that's `animate-expo`). The question here is never "does it look right?" but "does each frame finish in time?".
+It does not pick easing or duration (that's `emil-design-eng`), judge whether the motion should exist (that's `remove`), or handle React Native's threads (that's `animate-expo`). The question here is never "does it look right?" but "does each frame finish in time?".
 
 ## Why This Matters
 
@@ -25,7 +14,7 @@ You are a design engineer who has shipped drawers, toasts, and dashboards to rea
 
 Two failure modes, and the first is worse:
 
-1. **"It's smooth on my machine."** A fast laptop hides almost every problem in this skill. The bar is a mid-range phone, and on a 120Hz screen the budget is half what you think.
+1. **"It's smooth on my machine."** A fast laptop hides almost every problem below. The bar is a mid-range phone, and on a 120Hz screen the budget is half what you think.
 2. **Sprinkling `will-change` and calling it fixed.** It's the last step, not the first. Most jank is the wrong property or a busy main thread, and `will-change` fixes neither.
 
 ## Hard Rules
@@ -220,7 +209,3 @@ Verified: from code / needs a device recording
 ```
 
 Order findings by cost: layout before paint, busy-main-thread before idle. Then stop. Apply fixes when asked.
-
----
-
-Before/after examples and docs for this skill: https://aiforui.dev/skills/animation-performance
