@@ -205,12 +205,13 @@ For destructive actions where a plain click is too easy to fire by accident.
   transition: clip-path 200ms var(--ease-out); /* release: snappy */
 }
 
-.button:active .overlay {
+/* Set by the same code that starts and clears the timer */
+.button[data-holding] .overlay {
   clip-path: inset(0 0 0 0);
   transition: clip-path 2s linear;             /* press: slow and deliberate */
 }
 
-.button:active {
+.button[data-holding] {
   transform: scale(0.97);
 }
 ```

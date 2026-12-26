@@ -34,7 +34,7 @@ Is the pointer currently down?
 ### Release phase rules
 
 - **Custom drags finish with a spring, seeded with the gesture's velocity.** The element should leave the finger at the speed it was moving. A fixed-duration ease here makes every fling land identically, which reads as fake.
-- **Dismiss on distance OR velocity.** Passing a distance threshold (~40–50% of travel) dismisses, but so does a fast flick over a short distance. In Motion, read both from `onDragEnd`'s `info.offset` and `info.velocity`. Distance-only thresholds make flicks feel ignored. The flick has to point the way the element is going (`Math.sign(velocity) === Math.sign(offset)`), or a quick flick back to cancel dismisses it. A flick back also wins over distance: past the threshold and moving home again still means cancel. If the finger rests before lifting, its speed is zero. Work it out at release, from the samples in the last ~50ms **before the release**, not before the last move: a finger that stopped sends no more moves, so the old samples still look fast. A longer window averages a quick change of direction away.
+- **Dismiss on distance OR velocity.** Passing a distance threshold (~40–50% of travel) dismisses, but so does a fast flick over a short distance. In Motion, read the distance from `onDragEnd`'s `info.offset` and track the speed yourself (see below). Distance-only thresholds make flicks feel ignored. The flick has to point the way the element is going (`Math.sign(velocity) === Math.sign(offset)`), or a quick flick back to cancel dismisses it. A flick back also wins over distance: past the threshold and moving home again still means cancel. If the finger rests before lifting, its speed is zero. Work it out at release, from the samples in the last ~50ms **before the release**, not before the last move: a finger that stopped sends no more moves, so the old samples still look fast. A longer window averages a quick change of direction away.
 - **Bounce belongs only at the end of a drag.** A drag applies force — like throwing a ball at a wall — so a slight bounce on release feels physical. The same element closed by a button press gets **zero** bounce: no force was applied. Keep bounce at 0.1–0.3, and remember bounce scales inversely with element size (smaller elements need more bounce to read the same).
 - **A cancelled gesture isn't a release.** `pointercancel` fires when the browser takes over, usually to scroll. Always return to rest and skip both tests. Motion calls `onDragEnd` for it too, so check `event.type === "pointercancel"`.
 - **Leave the screen, not the box.** Animate a dismissed element past the edge of the viewport. One card width isn't enough on a wide screen, and it pops out of view while still visible.
@@ -59,21 +59,30 @@ One source of truth means the overlay is always exactly as faded as the drawer i
 
 ```jsx
 const y = useMotionValue(0);
+const last = useRef({ t: 0, velocity: 0 });
 
 <motion.div
   drag="y"
   style={{ y }}
+  onDrag={(e, info) => {
+    const now = performance.now();
+    last.current = { velocity: (info.delta.y / Math.max(now - last.current.t, 8)) * 1000, t: now };
+  }}
   dragConstraints={{ top: 0 }}
   dragElastic={0.2}
   dragMomentum={false}
   onDragEnd={(e, info) => {
-    const { offset, velocity } = info;
-    const changedMind = e.type === 'pointercancel' || velocity.y < -200; // taken over, or flicked back
-    if (!changedMind && (offset.y > threshold || velocity.y > 500)) dismiss();
-    else animate(y, 0, { type: 'spring', duration: 0.5, bounce: 0.2, velocity: velocity.y });
+    const cancelled = e.type === 'pointercancel'; // the browser took over
+    const rested = performance.now() - last.current.t > 50;
+    const velocity = cancelled || rested ? 0 : last.current.velocity;
+    const flickedBack = velocity < -200;
+    if (!cancelled && !flickedBack && (info.offset.y > threshold || velocity > 500)) dismiss();
+    else animate(y, 0, { type: 'spring', duration: 0.5, bounce: 0.2, velocity });
   }}
 />
 ```
+
+Don't use `info.velocity` for the decision: Motion averages it over 100ms, so a quick flick back can still read as moving forward.
 
 `dragMomentum` is on by default — right for a flung card, wrong for a simple reposition; disable it when the element should stop where the finger stops. The example above disables it because `onDragEnd` hands the release to its own spring. `dragConstraints` takes a ref or bounds object.
 
