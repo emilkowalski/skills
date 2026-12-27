@@ -15,6 +15,9 @@
  * when that is undone some other way. When buttons or a [data-clear] are where it would
  * come up and can't be scrolled away, it comes in at the top instead.
  *
+ * From the keyboard: ⌘Z or Ctrl+Z presses its Undo, and it waits while somebody is on the
+ * way to it with Tab.
+ *
  * In React use Sonner instead.
  */
 const toasts = (() => {
@@ -88,6 +91,20 @@ const toasts = (() => {
     document.addEventListener("pointerdown", (e) => {
       if (list.contains(e.target)) return;
       if (list.contains(document.activeElement)) document.activeElement.blur();
+    });
+    addEventListener("keydown", (e) => {
+      // Tab through a long list takes a while: whoever does that gets the time.
+      if (e.key === "Tab") items[0]?.wait();
+      if (e.key.toLowerCase() !== "z" || e.shiftKey || e.defaultPrevented)
+        return;
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (
+        e.target.closest?.(
+          "input:not([type=checkbox], [type=radio]), textarea, [contenteditable]",
+        )
+      )
+        return;
+      if (items[0]?.undo()) e.preventDefault();
     });
     // A hidden tab doesn't count: nobody saw it.
     document.addEventListener("visibilitychange", () => clocks());
@@ -187,6 +204,19 @@ const toasts = (() => {
           () => t.close(),
           Math.max(rest, Math.min(time, 2000)),
         );
+      },
+      /** At least four seconds more, for a toast with something to press. */
+      wait() {
+        if (!action || rest === Infinity) return;
+        const running = !!timer;
+        t.pause();
+        rest = Math.max(rest, 4000);
+        if (running) t.resume();
+      },
+      undo() {
+        if (!action || !/undo/i.test(action.label)) return false;
+        button.click();
+        return true;
       },
       update(next, more = {}) {
         label.textContent = next;
