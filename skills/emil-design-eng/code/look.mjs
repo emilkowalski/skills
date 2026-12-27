@@ -381,16 +381,15 @@ function probe(phone) {
       continue;
     for (const n of el.childNodes) {
       if (n.nodeType !== 3 || !n.textContent.trim()) continue;
-      for (const word of n.textContent.matchAll(/[^\s\-–—/]{2,14}/g)) {
+      for (const word of n.textContent.matchAll(/[^\s\-–—/]+/g)) {
+        if (word[0].length < 2 || word[0].length > 10) continue;
         const range = document.createRange();
         range.setStart(n, word.index);
         range.setEnd(n, word.index + word[0].length);
         const tops = [...range.getClientRects()].map((r) => Math.round(r.top));
-        const whole = /\s|^$|[-–—/]/;
-        const next = n.textContent[word.index + word[0].length] ?? "";
-        if (new Set(tops).size > 1 && whole.test(next)) {
+        if (new Set(tops).size > 1) {
           out.push(
-            `“${word[0]}” breaks in the middle, there's no room: ${name(el)}`,
+            `“${word[0]}” breaks in the middle. Give it white-space: nowrap and flex: none, or put the row on two lines: ${name(el)}`,
           );
           break;
         }
@@ -418,7 +417,8 @@ function probe(phone) {
     const short = el.type === "date" && el.clientWidth < 128;
     if (short)
       out.push(`The date doesn't fit in its field, give it 140px: ${name(el)}`);
-    if (!text || el.readOnly) continue;
+    const dots = s.textOverflow === "ellipsis" && !el.value;
+    if (!text || el.readOnly || (dots && el.clientWidth > 150)) continue;
     pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const room =
       el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);

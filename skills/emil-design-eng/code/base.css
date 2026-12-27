@@ -74,6 +74,20 @@ h3,
 li {
   overflow-wrap: anywhere;
 }
+/* But "Remove" and a price are never squeezed into two pieces. */
+button,
+a,
+label,
+strong,
+b,
+time,
+output,
+data {
+  overflow-wrap: break-word;
+}
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 
 /* The page behind an open dialog stays where it is. */
 html:has(dialog:modal) {
