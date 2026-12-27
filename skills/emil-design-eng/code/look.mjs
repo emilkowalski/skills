@@ -430,7 +430,7 @@ function probe(phone) {
   /* Links to nowhere. */
   for (const a of all.filter((el) => el.matches("a[href]"))) {
     const href = a.getAttribute("href");
-    const brand = a.closest("header, nav") && a.matches(":first-child");
+    const brand = a === a.closest("header, nav, footer")?.querySelector("a");
     const words = a.textContent.trim();
     if (/^#(top)?$/.test(href) && !brand && !/\b(top|up|home)\b/i.test(words))
       out.push(`${name(a)} only goes to the top. Build it, or leave it out`);
