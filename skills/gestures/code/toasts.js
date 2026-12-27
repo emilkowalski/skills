@@ -64,8 +64,8 @@ const toasts = (() => {
   function layout() {
     let y = 0;
     const front = items[0]?.el.offsetHeight ?? 0;
-    // Spread out it takes up to half the window. The rest waits its turn.
-    let room = innerHeight / 2;
+    // Spread out it leaves most of a phone free. The rest waits its turn.
+    let room = innerHeight * 0.4;
     let more = true;
     items.forEach((t, i) => {
       const s = t.el.style;

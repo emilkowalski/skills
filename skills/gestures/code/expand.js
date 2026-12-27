@@ -15,11 +15,13 @@
  *
  *   dialog.expand { padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
  *                   width: min(640px, 100vw - 32px, 90dvh); max-height: calc(100dvh - 32px); }
+ *   html:has(dialog:modal) { overflow: hidden; }   // the page behind it stays put
  *   dialog.expand::backdrop { background: rgb(0 0 0 / calc(var(--shade, 0) * 0.5)); }
  */
 function expand(dialog, { fill = () => {} } = {}) {
   let card = null;
   let closing = false;
+  let since = 0; // when it opened
   const radius = (el) => parseFloat(getComputedStyle(el).borderRadius) || 0;
   let rest = null; // the dialog's own box and corners, when nothing's applied
 
@@ -64,6 +66,7 @@ function expand(dialog, { fill = () => {} } = {}) {
       card = from;
       fill(card);
       dialog.showModal();
+      since = performance.now();
       dialog.scrollTop = 0;
       const now = t.get();
       measure();
@@ -101,7 +104,10 @@ function expand(dialog, { fill = () => {} } = {}) {
     e.preventDefault();
     close();
   });
-  dialog.addEventListener("click", (e) => e.target === dialog && close());
+  dialog.addEventListener("click", (e) => {
+    // The second half of a double click on the card isn't a click outside.
+    if (e.target === dialog && performance.now() - since > 400) close();
+  });
   addEventListener("resize", () => {
     if (dialog.open && t.get() === 1) (measure(), t.set(1));
   });

@@ -38,9 +38,10 @@ Start with [code/base.css](code/base.css): read it and paste it in at the top of
 - **Readable means 4.5 to 1**, for every text, also the small gray one, placeholders, and white on a colored button. On white, gray text is `#6b6b6b` or darker; on `#f5f5f5`, `#666` or darker; on `#111`, `#949494` or lighter. White text needs a background at least as dark as `#2563eb`, `#15803d`, `#b45309` or `#dc2626`. When you use a tint behind text of the same color, make the text two steps darker.
 - **Everything you can press is at least 44px high on touch**, 32px at the least with a mouse. For links in a footer or a nav, padding does it: `padding-block: 12px`.
 - **Numbers that change or line up** get `font-variant-numeric: tabular-nums`.
-- **Works at 375px**: no sideways scrolling, grids fall back to one column, long words break with `overflow-wrap: anywhere`, and rows of buttons wrap.
+- **Works at 375px**: no sideways scrolling, grids fall back to one column of `minmax(0, 1fr)` (a bare `1fr` or `auto` grows with a toolbar or a long word inside it), long words break with `overflow-wrap: anywhere`, and rows of buttons wrap.
 - **Real elements**: `button` for actions, `a` for places, `label` for every field, a heading per section in order, `aria-label` on icon buttons.
 - **Pictures show something.** No photos at hand? Draw what each one shows as an SVG scene, a different one per picture. A gradient or a gray box looks like a page that failed to load.
+- **Counts read right**: "1 bike matches", "2 bikes match", "No bikes match".
 - **All the states exist**: empty, one, many, loading, error, disabled, and the longest name you can think of.
 
 ## Hard Rules

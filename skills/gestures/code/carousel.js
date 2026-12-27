@@ -23,7 +23,10 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
   strip.tabIndex = 0;
   strip.setAttribute("role", "group");
   strip.setAttribute("aria-roledescription", "carousel");
-  const left = (i) => slides[i].offsetLeft - slides[0].offsetLeft;
+  // Not offsetLeft: a slide can be a bare <svg>, and those don't have it.
+  const left = (i) =>
+    slides[i].getBoundingClientRect().left -
+    slides[0].getBoundingClientRect().left;
   const buttons = slides.map((slide, i) => {
     if (!dots) return null;
     const dot = document.createElement("button");
@@ -104,7 +107,7 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
             vx,
             slides.map((_, i) => -left(i)),
           );
-      const i = slides.findIndex((_, k) => left(k) === to);
+      const i = slides.findIndex((_, k) => Math.abs(left(k) - to) < 1);
       // One slide at a time, however hard it's thrown.
       const near = slides.findIndex(
         (_, k) => Math.abs(left(k) - from) < strip.clientWidth / 2,

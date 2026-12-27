@@ -38,6 +38,26 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
     (fill.style.clipPath = `inset(0 ${100 - share * 100}% 0 0)`);
   draw();
 
+  /** They're still pressing. What takes this button's place, like an Undo,
+   *  shouldn't get the click when they let go, or the repeats of the key. */
+  function release() {
+    const stop = (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const all = { capture: true };
+    addEventListener("click", stop, all);
+    addEventListener("keydown", stop, all);
+    const over = () =>
+      setTimeout(() => {
+        removeEventListener("click", stop, all);
+        removeEventListener("keydown", stop, all);
+        for (const type of ups) removeEventListener(type, over, all);
+      }, 50);
+    const ups = ["pointerup", "pointercancel", "keyup"];
+    for (const type of ups) addEventListener(type, over, all);
+  }
+
   function press() {
     if (holding || button.disabled || button.hasAttribute("data-done")) return;
     holding = true;
@@ -53,6 +73,7 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
       button.removeAttribute("data-holding");
       button.toggleAttribute("data-done", true);
       navigator.vibrate?.(10);
+      release();
       run();
     };
     frame = requestAnimationFrame(step);

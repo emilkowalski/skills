@@ -75,6 +75,11 @@ li {
   overflow-wrap: anywhere;
 }
 
+/* The page behind an open dialog stays where it is. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 /* For screen readers only. */
 .sr-only {
   position: absolute;

@@ -14,6 +14,8 @@
  *
  *   <ul class="rows"> <li data-name="Mila: Lunch on Friday?"> …your row… </li> </ul>
  *
+ * Ctrl+Z and ⌘Z undo as well.
+ *
  * `left` is what swiping to the left does. One of the two is fine too. Leave
  * the <li> alone in `run`: it's hidden, not removed, so Undo can bring it back.
  * Don't make buttons, backs or a toast for these actions yourself.
@@ -30,6 +32,14 @@ function rows(
 ) {
   const actions = { left, right };
   const ready = new WeakSet();
+  const past = [];
+  // Ctrl+Z and ⌘Z too, one after the other.
+  addEventListener("keydown", (e) => {
+    if (e.key !== "z" || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
+    if (e.target.closest?.("input, textarea, [contenteditable]")) return;
+    while (past.length && !past.pop()());
+    e.preventDefault();
+  });
   const here = () => [...list.children].filter((li) => !li.dataset.gone);
 
   function attach(li) {
@@ -66,7 +76,7 @@ function rows(
       button.setAttribute("aria-label", `${action.label} ${title}`);
       button.title = action.label;
       button.innerHTML = action.icon ?? action.label;
-      button.onclick = () => go(side);
+      button.onclick = (e) => go(side, 0, !e.detail);
       bar.append(button);
     }
     front.append(bar);
@@ -103,8 +113,7 @@ function rows(
       },
     });
 
-    let note;
-    function go(side, velocity = 0) {
+    function go(side, velocity = 0, byKey = false) {
       if (li.dataset.gone) return;
       const all = here();
       const at = all.indexOf(li);
@@ -130,9 +139,16 @@ function rows(
         setTimeout(() => (li.hidden = !!li.dataset.gone), 220);
       });
       const done = actions[side].done ?? actions[side].label;
-      note = toast(`${done}: ${title}`, {
-        time: 6000,
+      const note = toast(`${done}: ${title}`, {
+        // It takes a while to get to with Tab.
+        time: byKey ? 20_000 : 6000,
         action: { label: "Undo", run: () => back(side) },
+      });
+      past.push(() => {
+        if (!li.dataset.gone) return false;
+        note.close();
+        back(side);
+        return true;
       });
     }
 

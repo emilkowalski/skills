@@ -1,6 +1,7 @@
 .hold {
   position: relative;
   display: inline-grid;
+  flex: none; /* a tight row can't squeeze the label */
   min-height: 44px;
   padding: 0;
   border: 0;

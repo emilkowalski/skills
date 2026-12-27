@@ -5,6 +5,7 @@
  *   const s = sheet(el, { stops: [0.3, 0.95] });      // shares of the window
  *   s.open(); s.open(1); s.close();
  *   sheet(el, { stops: ["auto"], modal: true })        // as tall as its content
+ *   sheet(el, { stops: [".peek", 0.95] })             // down to the end of .peek, whatever its height
  *   sheet(el, { stops: [120, 0.95], closable: false }) // px works too; always peeks
  *   { closed: () => …, moved: (share) => … }           // share: 0 gone, 1 full height
  *
@@ -35,12 +36,18 @@ function sheet(
 
   /** The stops as distances from fully up, the highest one first. */
   const full = () => el.offsetHeight;
-  const tall = (s) =>
-    s === "auto"
+  const tall = (s) => {
+    if (typeof s === "string" && s !== "auto") {
+      const end = el.querySelector(s).getBoundingClientRect().bottom;
+      const start = el.getBoundingClientRect().top;
+      return Math.min(full(), end - start + scroller.scrollTop + 20);
+    }
+    return s === "auto"
       ? full()
       : s <= 1
         ? Math.min(full(), s * innerHeight)
         : Math.min(full(), s);
+  };
   const spots = () => stops.map((s) => full() - tall(s));
   const top = () => Math.min(...spots());
 

@@ -6,7 +6,8 @@
  * `list` is the element that scrolls, or document.documentElement. The spinner
  * is made for you, with class="pull", and turns with the finger. It also has
  * data-ready once letting go will refresh, and data-busy while it does. Always
- * keep a normal refresh button too, that calls the `refresh()` this returns.
+ * keep a normal refresh button too, that calls the `refresh()` this returns, and
+ * don't write "Pull down to refresh" above the list: it's wrong while it refreshes.
  */
 function pull(list, { refresh, reach = 72 } = {}) {
   const page = list === document.documentElement;
@@ -23,6 +24,7 @@ function pull(list, { refresh, reach = 72 } = {}) {
     "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
   content.prepend(spinner, status);
   let busy = false;
+  let idle = true; // it wasn't refreshing when this pull began
 
   // The browser's own pull to refresh would come on top of this one.
   list.style.overscrollBehaviorY = "contain";
@@ -46,6 +48,7 @@ function pull(list, { refresh, reach = 72 } = {}) {
     busy = true;
     spinner.toggleAttribute("data-busy", true);
     status.textContent = "Refreshing";
+    ring.setAttribute("stroke-dasharray", "75 100"); // also from a button
     // From a button, further down: go to where it shows.
     if (list.scrollTop > 0) list.scrollTo({ top: 0, behavior: "instant" });
     y.to(reach * 0.8, velocity);
@@ -64,11 +67,16 @@ function pull(list, { refresh, reach = 72 } = {}) {
 
   drag(list, {
     axis: "y",
-    when: ({ dy }) => dy > 0 && list.scrollTop <= 0 && !busy,
-    start: () => ({ y: y.grab() }),
+    // Also while it's refreshing, or the mouse would select text instead.
+    when: ({ dy }) => dy > 0 && list.scrollTop <= 0,
+    start() {
+      idle = !busy;
+      return { y: idle ? y.grab() : 0 };
+    },
     // It gets heavier the further you pull.
-    move: ({ y: n }) => y.set(rubber(n, 0, 0, 260)),
+    move: ({ y: n }) => idle && y.set(rubber(n, 0, 0, 260)),
     end({ vy, cancelled }) {
+      if (!idle) return;
       // Pushing back up means never mind.
       if (!cancelled && y.get() >= reach && vy > -200) return run(vy);
       y.to(0);

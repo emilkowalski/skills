@@ -1,0 +1,129 @@
+/* A track with one or two handles. 44px high, so a finger can hit it. */
+.track {
+  position: relative;
+  height: 44px;
+  margin-inline: 14px; /* half a handle, so it doesn't stick out at the ends */
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.track:not(.compare)::before,
+.fill {
+  content: "";
+  position: absolute;
+  top: calc(50% - 2px);
+  height: 4px;
+  border-radius: 2px;
+}
+.track:not(.compare)::before {
+  inset-inline: 0;
+  background: var(--track-line, rgb(127 127 127 / 0.3));
+}
+.fill {
+  left: var(--a);
+  right: calc(100% - var(--b));
+  background: var(--track-fill, #171717);
+}
+/* slider.js puts each handle in its place. */
+.thumb {
+  position: absolute;
+  top: calc(50% - 14px);
+  width: 28px;
+  height: 28px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--track-thumb, #fff);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 1px 4px rgb(0 0 0 / 0.2);
+  cursor: grab;
+}
+[data-dragging] .thumb {
+  cursor: grabbing;
+}
+
+/* Before and after: two pictures on top of each other and a line you drag.
+   <div class="compare track">
+     <img class="before"> <img class="after">             (or two <svg>s)
+     <span class="tag-before">Before</span> <span class="tag-after">After</span>
+     <div class="thumb"></div>
+   </div>
+   Left of the line is before, right of it is after. */
+.compare {
+  height: auto;
+  margin-inline: 0;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: ew-resize;
+}
+.compare > :is(.before, .after) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.compare > .after {
+  clip-path: inset(0 0 0 var(--b));
+}
+.compare > .thumb {
+  top: 0;
+  width: 44px;
+  height: 100%;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: ew-resize;
+}
+.compare > .thumb:focus-visible {
+  outline: none;
+}
+.compare > .thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 1px);
+  background: #fff;
+  box-shadow: 0 0 6px rgb(0 0 0 / 0.35);
+}
+.compare > .thumb::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 20px);
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E")
+    center / 22px no-repeat;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+}
+.compare > .thumb:focus-visible:not([data-pointer])::after {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+/* Each tag is gone before the line gets to it. */
+.tag-before,
+.tag-after {
+  position: absolute;
+  top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  pointer-events: none;
+}
+.tag-before {
+  left: 12px;
+  opacity: calc((var(--n) - 26) / 8);
+}
+.tag-after {
+  right: 12px;
+  opacity: calc((74 - var(--n)) / 8);
+}

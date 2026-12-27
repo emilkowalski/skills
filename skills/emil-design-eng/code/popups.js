@@ -30,6 +30,10 @@ function popup(
       window[on ? "addEventListener" : "removeEventListener"](type, put, true);
     if (on) put();
     if (on && menu) items()[0]?.focus({ preventScroll: true });
+    // The browser gives the focus back to who had it. With a mouse in Safari, or
+    // in a toolbar that keeps the text selected, that can be nobody.
+    if (!on && document.activeElement === document.body)
+      trigger.focus({ preventScroll: true });
   });
   if (!menu) return;
 

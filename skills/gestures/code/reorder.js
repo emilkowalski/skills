@@ -24,7 +24,7 @@ function reorder(list, { handle, changed = () => {} } = {}) {
     let s = offsets.get(li);
     if (!s) {
       s = spring(0, (n) => (li.style.translate = n ? `0 ${n}px` : ""), {
-        duration: 0.3,
+        duration: 0.25,
       });
       offsets.set(li, s);
     }
@@ -135,7 +135,10 @@ function reorder(list, { handle, changed = () => {} } = {}) {
       speed = 0;
       if (!keep) put(li, first, null);
       const s = shift(li);
-      s.to(0, velocity).then((arrived) => arrived && (li.style.zIndex = ""));
+      // Its speed counts on the way home. Away from there it would overshoot,
+      // and the next press would find another row in its place.
+      const home = velocity * s.get() < 0 ? velocity : 0;
+      s.to(0, home).then((arrived) => arrived && (li.style.zIndex = ""));
       li.removeAttribute("data-lifted");
       const at = rows().indexOf(li);
       if (keep && at !== first) changed(rows());

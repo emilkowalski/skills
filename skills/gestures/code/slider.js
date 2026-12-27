@@ -1,6 +1,6 @@
 /**
  * Handles you drag along a track: a value, a range with two ends, or the line
- * in a before/after picture. Needs drag.js.
+ * in a before/after picture. Needs drag.js and slider.css.
  *
  *   slider(track, { min: 0, max: 2000, step: 10, values: [200, 900],
  *     labels: ["Lowest price", "Highest price"], format: (n) => `€${n}`,
@@ -8,20 +8,15 @@
  *
  *   <div class="track"><div class="fill"></div><div class="thumb"></div><div class="thumb"></div></div>
  *
- * It sets --a and --b on the track, from 0% to 100%. With one handle, --a stays 0%:
- *   .thumb { position: absolute; translate: -50% 0; left: var(--b) }  .thumb:first-of-type { left: var(--a) }
- *   .fill  { position: absolute; left: var(--a); right: calc(100% - var(--b)) }
- *   .after { clip-path: inset(0 0 0 var(--b)) }      // a before/after picture
+ * It puts the handles in their places, so don't give them a `left`. It also sets
+ * --a and --b on the track, where they are from 0% to 100% (with one handle --a
+ * stays 0%), and --n, the last one from 0 to 100 without a unit.
  *
- * And --n, the last handle from 0 to 100 without a unit. For a before/after
- * picture, use it to take each label away before the line gets to it:
- *   .label-before { opacity: calc((var(--n) - 18) / 8) }
- *   .label-after  { opacity: calc((82 - var(--n)) / 8) }
  * What you write next to it, like a price or "60% restored", belongs in
  * `changed`, so it's right while it's dragged. `done` is for saving.
  *
- * Make the thumbs at least 24px and the track's own box 44px high, so a finger
- * can hit them. For a single plain value, <input type="range"> is simpler.
+ * A before/after picture is in slider.css, with its markup:
+ *   slider(compare, { values: [50], labels: ["Restored"], format: (n) => `${100 - n}% restored` });
  */
 function slider(
   track,
@@ -51,6 +46,7 @@ function slider(
     track.style.setProperty("--b", `${share(b) * 100}%`);
     track.style.setProperty("--n", share(b) * 100);
     thumbs.forEach((thumb, i) => {
+      thumb.style.left = `${share(now[i]) * 100}%`;
       thumb.setAttribute("aria-valuemin", i ? now[i - 1] + gap : min);
       thumb.setAttribute(
         "aria-valuemax",
@@ -75,6 +71,11 @@ function slider(
     thumb.setAttribute("role", "slider");
     thumb.tabIndex = 0;
     if (labels[i]) thumb.setAttribute("aria-label", labels[i]);
+    for (const type of ["keydown", "blur"])
+      thumb.addEventListener(type, () => {
+        thumb.style.outline = "";
+        thumb.removeAttribute("data-pointer");
+      });
     thumb.addEventListener("keydown", (e) => {
       const big = Math.max(step, snap(min + (max - min) / 10) - min);
       const by = {
@@ -115,6 +116,9 @@ function slider(
       }, 0);
       set(held, n);
     }
+    // The outline is for the keyboard.
+    thumbs[held].style.outline = "none";
+    thumbs[held].toggleAttribute("data-pointer", true);
     thumbs[held].focus({ preventScroll: true });
   }
   let pressed = null;

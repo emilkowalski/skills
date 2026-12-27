@@ -25,9 +25,9 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | --- | --- | --- |
 | Swipe cards | `drag.js` `spring.js` `deck.js` `deck.css` | `deck(box, { items, card, left, right, buttons, changed })` |
 | Rows with swipe actions | `drag.js` `spring.js` `toasts.js` `toasts.css` `rows.js` `rows.css` | `rows(ul, { left, right, undo })` |
-| Bottom sheet, drawer | `drag.js` `spring.js` `sheet.js` `sheet.css` | `sheet(el, { stops: [0.3, 0.95] })` |
+| Bottom sheet, drawer | `drag.js` `spring.js` `sheet.js` `sheet.css` | `sheet(el, { stops: [".peek", 0.95] })` |
 | Carousel, gallery, onboarding steps | `drag.js` `carousel.js` | `carousel(strip, { previous, next, dots })` |
-| Range filter, slider, before/after picture, scrubber | `drag.js` `slider.js` | `slider(track, { min, max, values })` |
+| Range filter, slider, before/after picture, scrubber | `drag.js` `slider.js` `slider.css` | `slider(track, { min, max, values })` |
 | Reorder a list | `drag.js` `spring.js` `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
 | Board with columns | `drag.js` `spring.js` `board.js` `board.css` | `board(el, { changed })` |
 | Pull to refresh | `drag.js` `spring.js` `pull.js` `pull.css` | `pull(list, { refresh })` |
@@ -48,6 +48,7 @@ A new page also starts with `../emil-design-eng/code/base.css`, before the other
 - **On the way back means they changed their mind.** `end` gets `back` for that. For anything that swipes away, back means it stays, however far or fast it went.
 - **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
 - **Derive the rest from the position.** Backdrop, badge, a price or a percentage next to it: all calculated from the same number, while it's dragged and not after, so they can't get out of step.
+- **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
@@ -104,11 +105,11 @@ Go through these in your own file. Each one is something people run into in the 
 - [ ] The tested files are in there unchanged, and nothing else listens to `pointermove` or `touchmove`.
 - [ ] Every gesture also has a button, and the keyboard reaches it. Nothing hidden can be reached.
 - [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
-- [ ] Nothing covers the controls on a 375px phone, and nothing scrolls sideways.
+- [ ] Nothing covers the controls on a 375px phone, nothing scrolls sideways, and what's in a grid sits in `minmax(0, 1fr)`.
 - [ ] Images can't be dragged out or selected: `draggable="false"` and `user-select: none` on what moves.
 - [ ] Buttons are at least 44px high on touch, and hover styles sit in `@media (hover: hover)`.
 - [ ] What changed is announced in a `role="status"` element, and the focus isn't lost when something is removed.
-- [ ] Empty, first and last: no more cards, one item, the last slide.
+- [ ] Empty, one, first and last: no more cards, "1 bike matches", the last slide.
 - [ ] Text next to a gesture, like a count, a price or a percentage, is right while it's dragged.
 - [ ] Every picture shows what its caption says.
 
