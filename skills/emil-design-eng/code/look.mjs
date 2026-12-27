@@ -687,6 +687,17 @@ function unseen() {
     ? all[0].textContent.trim().replace(/\s+/g, " ").slice(0, 50)
     : null;
 }
+/** How far down the page the place of something is. Being dragged doesn't change that. */
+function place(id) {
+  let el = document.querySelector(`[data-look="${id}"]`)?.parentElement;
+  if (!el?.checkVisibility() || el.offsetWidth < 120) return null;
+  let top = 0;
+  for (; el; el = el.offsetParent) {
+    if (getComputedStyle(el).position === "fixed") return null;
+    top += el.offsetTop;
+  }
+  return top;
+}
 /** Where something is, what it is, and how much of it is on the screen. */
 function state(id) {
   const el = document.querySelector(`[data-look="${id}"]`);
@@ -800,6 +811,30 @@ async function handle(page, name) {
       continue;
     }
 
+    // A text above it that gets a second line pushes it away from the finger.
+    const stood = await page.run(place, thing.id);
+    let jumped = false;
+    const jumps = async (when) => {
+      const now = await page.run(place, thing.id);
+      if (jumped || stood === null || now === null) return;
+      const by = Math.round(now - stood);
+      if (Math.abs(by) < 5 || Math.abs(by) > 120) return;
+      jumped = true;
+      say(
+        name,
+        `“${label}” and what's around it move ${Math.abs(by)}px ${by > 0 ? "down" : "up"} ${when}, because something above got ${by > 0 ? "taller" : "shorter"}. Give that a min-height for its longest text, or put it below`,
+      );
+    };
+    if (stood !== null) {
+      await touch("touchStart", at.x, at.y);
+      await wait(60);
+      await touch("touchEnd");
+      await wait(700);
+      await jumps("when you tap it");
+      await page.load();
+      if (!(await again())) continue;
+    }
+
     // There and back, as when you change your mind. A clock changes anyway.
     const before = await page.run(words);
     await wait(700);
@@ -814,6 +849,7 @@ async function handle(page, name) {
     await touch("touchStart", at.x, at.y);
     await move(at, away, 10, 200);
     await wait(120);
+    await jumps("while you drag it");
     const far = await page.run(unseen);
     if (far)
       say(

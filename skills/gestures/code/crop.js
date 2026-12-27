@@ -21,7 +21,7 @@ function crop(
   { picture, round = false, ratio = 1, size = 512, label = "Save", save } = {},
 ) {
   el.innerHTML = `
-    <div class="crop-frame" tabindex="0" role="group" aria-label="Photo" aria-description="Drag it, or use the arrow keys. Plus and minus zoom.">
+    <div class="crop-frame" tabindex="0" role="group" aria-label="Photo" aria-description="Drag it, or use the arrow keys, with Shift for bigger steps. Plus and minus zoom.">
       <img alt="" draggable="false"><div class="crop-shade"></div></div>
     <div class="crop-zoom"><button type="button" data-by="0.8" aria-label="Zoom out">−</button>
       <div class="track"><div class="fill"></div><div class="thumb"></div></div>
@@ -61,6 +61,8 @@ function crop(
     max: MAX,
     double: 2,
     glide: false,
+    give: false,
+    nudge: 8,
     changed: ({ scale }) => line?.set([share(scale)]),
   });
   // The slider goes in even steps for the eye: twice as big is halfway to four.

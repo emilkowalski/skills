@@ -115,28 +115,37 @@ function slider(
 
   // Typed values count when they press Enter or leave the field, and aren't rounded
   // to a step: 159 is 159, but 159.50 is 160 when the steps are whole. Something that isn't a number puts the old one back.
-  fields.forEach((field, i) => {
+  const reads = fields.map((field, i) => {
+    let typed = false;
     const read = () => {
       const n = number(field.value);
-      if (field.value !== format(now[i]) && !Number.isNaN(n)) {
+      if (typed && field.value !== format(now[i]) && !Number.isNaN(n)) {
+        typed = false;
         set(i, n, true);
         done([...now]);
       }
+      typed = false;
       field.value = format(now[i]);
     };
+    field?.addEventListener("input", () => (typed = true));
     field?.addEventListener("focus", () => field.select());
     field?.addEventListener("blur", read);
     field?.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") field.value = format(now[i]);
+      if (e.key === "Escape") {
+        typed = false;
+        field.value = format(now[i]);
+      }
       if (e.key !== "Enter") return;
       e.preventDefault();
       read();
       field.select();
     });
+    return field ? read : () => {};
   });
 
   let held = 0;
   let off = 0; // between the finger and the middle of the handle
+  let began = 0; // where it was pressed
   const at = (x) => {
     const r = track.getBoundingClientRect();
     return min + ((x - r.left) / r.width) * (max - min);
@@ -144,6 +153,7 @@ function slider(
   /** Picks the handle for a press at `x`, and brings it there if it wasn't on
    *  one. */
   function take(x, target) {
+    began = x;
     const n = at(x);
     let on = thumbs.indexOf(target.closest(".thumb"));
     // Two handles close together cover each other. It's the one whose middle is
@@ -176,6 +186,8 @@ function slider(
   let before = null; // to go back to if it's cancelled
   track.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    // What was typed counts first, and doesn't undo this press as the field is left.
+    reads.forEach((read) => read());
     before = [...now];
     pressed = { x: e.clientX, target: e.target };
     both = null;
@@ -217,7 +229,9 @@ function slider(
         draw();
         return changed([...now]);
       }
-      const n = at(event.clientX) - off;
+      // Grabbed at its side, it comes under the finger over the first few pixels.
+      const far = Math.min(1, Math.abs(event.clientX - began) / 60);
+      const n = at(event.clientX) - off * (1 - far);
       // The way it's dragged decides which one it is.
       if (stacked && n !== now[0]) held = n > now[0] ? 1 : 0;
       stacked = false;

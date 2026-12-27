@@ -14,6 +14,8 @@
  *     <div class="sheet-scroll"> … </div>
  *   </section>
  *
+ * Give it a visible Close button at the top, unless it always peeks.
+ *
  * Below its full height the whole sheet drags. At full height the content
  * scrolls, and pulling it down from the top drags the sheet again.
  */
@@ -59,6 +61,14 @@ function sheet(
     const share = Math.max(0, Math.min(1, (low - n) / 48));
     let part = el.querySelector(peek);
     while ((part = part.nextElementSibling)) part.style.opacity = share;
+  }
+
+  // Never taller than its highest stop, or the end of the content stays off the screen.
+  if (!stops.includes("auto")) {
+    const most = stops.filter((s) => typeof s === "number");
+    const css = most.map((s) => (s <= 1 ? `${s * 100}dvh` : `${s}px`));
+    if (most.length)
+      el.style.maxHeight = `min(100dvh - 24px, max(${css.join(", ")}))`;
   }
 
   el.style.visibility = "hidden";

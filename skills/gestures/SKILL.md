@@ -44,7 +44,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Before/after picture | `slider.js` | `compare(el, { label, changed })` |
 | Trim a sound or video, pick a clip | `trim.js` | `trim(el, { length, start, end, src, changed })` |
 | Go back through versions of a text, a history | `versions.js` | `versions(el, { list, changed, restore })` |
-| Audio or podcast player | `player.js` | `player(el, { src, title, artist })` |
+| Audio or podcast player, a voice note | `player.js` | `player(el, { src, title, artist })` |
 | Reorder a list | `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
 | Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
 | Board with columns | `board.js` | `board(el, { changed })` |
@@ -107,6 +107,10 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **It stays the same thing.** What was a striped shirt in the tray is a striped shirt in the suitcase, with its name. Only its size may change.
 - **Undo instead of asking.** A swipe that removes something puts up a toast with Undo, and Undo puts it back where it was.
 - **A value stays where they let go.** A blind at 50%, a volume or a split isn't thrown, however fast the finger was. Only use `vx` and `aim` for things that have stops, or that leave.
+- **On a track it goes to where they press**, and stays under the finger: a slider, a waveform, a timeline, a ring. Don't move it by the distance from wherever it was.
+- **What's drawn around a control belongs to it.** People put their finger on the ticks around a dial and the numbers under a slider. They work like the control itself.
+- **Dropped where it can't go, it goes back** to where it was, and says why. Only a drop on nothing, or a bin, takes something away.
+- **Held at the edge of the screen, it scrolls along.** Otherwise nobody can drag further than what they see.
 - **A finger on it stops it.** Something that moves by itself, like a record, a marquee or a slideshow, stands still from `pointerdown` on, not from the first move, and goes on when they let go. With `prefers-reduced-motion` it doesn't start by itself at all.
 - **On a grid, it's the cell under the finger.** Inside a row means that row, also in its upper half. Don't round to the nearest line.
 - **Everything along the way counts.** Painting, wiping, or picking up what the finger crosses: give `drag` the option `every: 6`, or a quick finger skips the start and half of the rest.
@@ -120,11 +124,12 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
 - **"Tomorrow at 9" happens tomorrow at 9.** Something that's snoozed, scheduled or runs out is saved with its time, stays away after a reload, and comes back by itself while the page is open: check every few seconds and on `visibilitychange`, not with one long timer.
 - **What people type stays whole.** A long name wraps with `overflow-wrap: anywhere`. No `maxlength`: it cuts off the end of what they paste without saying so.
-- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: always use that one, and write your own only when there is none. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger, or "in 1 min" when it's already time: work a countdown out again every second, all of it from one clock.
+- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: always use that one, and write your own only when there is none. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger, or "in 1 min" when it's already time: work a countdown out again every second, all of it from one clock. How to start a drag stands above what they drag, not under it.
 - **There's something to try right away.** Start with believable content: six to ten items in a list, a board with cards in every column. An empty state is for later, not for the first look.
 - **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
-- **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
+- **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. A hint or a message above it gets a `min-height` for its longest text on a phone, usually two lines. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
 - **It stays under the finger.** If a control changes what's above it, like a timeline under a text, that part gets a fixed height and scrolls by itself. Otherwise the control runs away while they drag it.
+- **The focus never lands on Undo by itself.** If the button they pressed is gone, focus the text that says what happened, with `tabindex="-1"`. On Undo, a second quick Enter takes it all back.
 - **One Undo, for the last thing.** Give those toasts the same `id`, and close it when they take it back another way. Three Undos on top of each other cover the page, and nobody knows which is which.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
@@ -200,7 +205,7 @@ Then go through what a script can't see:
 - [ ] Read the request again and do it on your page, word by word. If they want to pull a thread through beads of their choice, putting eight beads in another order isn't it.
 - [ ] Every gesture also has a button, and the keyboard reaches it.
 - [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
-- [ ] Nothing covers the controls on a phone, and on its side (780×390) you see what you change and its result together.
+- [ ] Nothing covers the controls on a phone. What you change, its result and the button that finishes it, like Pay or Save, are on one screen of 390×780, and the first two also on its side (780×390).
 - [ ] Images can't be dragged out or selected: `draggable="false"` and `user-select: none` on what moves.
 - [ ] What changed is announced in a `role="status"` element, and the focus isn't lost when something is removed.
 - [ ] Empty, one, first and last: no more cards, "1 bike matches", the last slide.

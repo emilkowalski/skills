@@ -13,7 +13,10 @@
  * - Pressing one that's off turns on, pressing one that's on turns off, for the whole
  *   drag. It's a block from where you started, so you can go back and take less.
  * - A finger taps one, or holds for a moment and then drags, so the page still scrolls.
- *   Say that next to it on a phone: `c.hint` does.
+ *   Say that on a phone, above the grid: `c.hint` does. Held at the top or the bottom of
+ *   the screen, it scrolls along.
+ * - The names of the days, or whatever is on top, stay in view: position: sticky; top: 0.
+ * - All of it can be chosen: the whole day from 0 to 24 h, unless they said which hours.
  * - Keys: arrows, Space, and Shift with an arrow to paint along.
  */
 function cells(grid, { changed = () => {} } = {}) {
@@ -35,6 +38,8 @@ function cells(grid, { changed = () => {} } = {}) {
   let state = null; // { from, value, before }
   let timer;
   let first;
+  let finger; // where it is now
+  let frame;
   const at = (e) =>
     all().indexOf(
       document.elementFromPoint(e.clientX, e.clientY)?.closest?.("button"),
@@ -44,6 +49,37 @@ function cells(grid, { changed = () => {} } = {}) {
     state = { from: i, value: !isOn(list[i]), before: list.map(isOn) };
     grid.toggleAttribute("data-painting", true);
     paint(i);
+    finger = null;
+    frame = requestAnimationFrame(crawl);
+  }
+  /** What scrolls: something around the grid, or the page. */
+  function scroller() {
+    let el = grid;
+    while ((el = el.parentElement) && el !== document.body)
+      if (
+        el.scrollHeight > el.clientHeight + 1 &&
+        /auto|scroll/.test(getComputedStyle(el).overflowY)
+      )
+        return el;
+    return document.scrollingElement;
+  }
+  function crawl() {
+    if (!state) return;
+    frame = requestAnimationFrame(crawl);
+    if (!finger) return;
+    const el = scroller();
+    const page = el === document.scrollingElement;
+    const r = page
+      ? { top: 0, bottom: innerHeight }
+      : el.getBoundingClientRect();
+    const low = Math.min(innerHeight, r.bottom) - 44;
+    const high = Math.max(0, r.top) + 44;
+    const by =
+      finger.y > low ? finger.y - low : finger.y < high ? finger.y - high : 0;
+    if (!by) return;
+    const was = el.scrollTop;
+    el.scrollTop += Math.max(-10, Math.min(10, by / 4));
+    if (el.scrollTop !== was) follow();
   }
   function paint(i) {
     const n = wide();
@@ -60,6 +96,7 @@ function cells(grid, { changed = () => {} } = {}) {
   }
   function done(keep = true) {
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     if (state && !keep) all().forEach((el, k) => set(el, state.before[k]));
     const was = state;
     state = null;
@@ -92,14 +129,21 @@ function cells(grid, { changed = () => {} } = {}) {
       if (Math.hypot(e.clientX - first.x, e.clientY - first.y) > 8) done();
       return;
     }
-    // Outside it counts as the closest one inside.
+    finger = { x: e.clientX, y: e.clientY };
+    follow();
+  });
+  /** Outside it counts as the closest one inside. */
+  function follow() {
     const r = grid.getBoundingClientRect();
     const i = at({
-      clientX: Math.max(r.left + 2, Math.min(r.right - 2, e.clientX)),
-      clientY: Math.max(r.top + 2, Math.min(r.bottom - 2, e.clientY)),
+      clientX: Math.max(r.left + 2, Math.min(r.right - 2, finger.x)),
+      clientY: Math.max(
+        Math.max(0, r.top) + 2,
+        Math.min(Math.min(innerHeight, r.bottom) - 2, finger.y),
+      ),
     });
     if (i >= 0) paint(i);
-  });
+  }
   addEventListener("pointerup", (e) => {
     if (e.pointerId !== id) return;
     if (!state) begin(first.i); // a tap

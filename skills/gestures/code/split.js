@@ -14,6 +14,8 @@
  *   .split > aside { min-width: 0; overflow: hidden; }
  *   .line { position: relative; width: 1px; background: #e5e5e5; cursor: col-resize; }
  *   .line::before { content: ""; position: absolute; inset: 0 -8px; z-index: 1; }  // easy to grab
+ *   .line::after { content: ""; position: absolute; inset: 0; margin: auto; width: 5px; height: 36px;
+ *     translate: -2px; border-radius: 3px; background: #a3a3a3; }   // a grip, so people see that it moves
  *   .line:is(:hover, :focus-visible, [data-dragging]) { background: #2563eb; }
  *
  * Two columns don't fit on a phone. Two things people look at together, like a text and
@@ -22,7 +24,7 @@
  *   @media (max-width: 640px) {
  *     .split { height: 80dvh; grid-template: var(--size) auto minmax(0, 1fr) / minmax(0, 1fr); }
  *     .split > * { overflow: auto; }   .line { width: auto; height: 1px; cursor: row-resize; overflow: visible; }
- *     .line::before { inset: -14px 0; }
+ *     .line::before { inset: -14px 0; }   .line::after { width: 36px; height: 5px; translate: 0 -2px; }
  *   }
  * A list and what's picked in it show one at a time instead:
  *   @media (max-width: 640px) {
@@ -32,7 +34,8 @@
  * Picking something in the list sets data-open on .split, and a Back button at
  * the top of <main>, only shown on phones, takes it off. Move the focus along.
  *
- * `vertical: true` for panels that are always on top of each other. Double click or Enter goes back to `size`. `--size` is set on the
+ * `vertical: true` for panels that are always on top of each other: turn the rows and the
+ * grip as above, and `min: 88` keeps a few lines of the first one. Double click or Enter goes back to `size`. `--size` is set on the
  * parent of the line.
  */
 function split(
@@ -53,19 +56,21 @@ function split(
   const query = typeof vertical === "string" ? matchMedia(vertical) : null;
   const up = () => (query ? query.matches : vertical);
   const all = () => (up() ? box.offsetHeight : box.offsetWidth);
-  // On top of each other there's less room, but a title and some lines still fit.
-  const low = () => (up() ? Math.min(Math.max(min, 200), all() * 0.35) : min);
+  // On top of each other there's less room. A few lines are worth keeping there too.
+  const low = () =>
+    up() ? Math.min(vertical === true ? min : 120, all() * 0.35) : min;
   // The other one stays usable too, however big max is.
   const top = () =>
     Math.max(
       low(),
       Math.min(
         up() ? Infinity : max,
-        all() - Math.min(up() ? 200 : rest, all() * (up() ? 0.35 : 0.45)),
+        all() - Math.min(up() ? 120 : rest, all() * (up() ? 0.35 : 0.45)),
       ),
     );
   const usual = () => (query?.matches ? all() / 2 : size);
   let now = start;
+  let want = start; // what they chose, also while the window is too small for it
   const set = (n) => {
     now =
       collapse && n < low() / 2
@@ -81,6 +86,7 @@ function split(
   };
   const save = (n) => {
     set(n);
+    want = now;
     changed(now);
   };
   line.tabIndex = 0;
@@ -123,9 +129,9 @@ function split(
     e.preventDefault();
     save(to);
   });
-  addEventListener("resize", () => now && set(now));
+  addEventListener("resize", () => now && set(want));
   // Turned around, half of it is a good start.
-  query?.addEventListener("change", () => set(usual()));
-  set(query?.matches ? usual() : start);
+  query?.addEventListener("change", () => set((want = usual())));
+  set((want = query?.matches ? usual() : start));
   return { set: save, toggle: () => save(now ? 0 : usual()), size: () => now };
 }

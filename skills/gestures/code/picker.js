@@ -76,24 +76,31 @@ function picker(
   // It follows while you type, as soon as it's a color.
   // Three digits only count when they're done, or typing #12345 shows #112233.
   let was = "";
+  let typed = false; // or a press on the square would put the old color back
   field.addEventListener("input", () => {
+    typed = true;
     say.textContent = "";
     if (/^#?[\da-f]{6}$/i.test(field.value.trim()))
       set(field.value.trim(), true);
   });
   field.addEventListener("focus", () => {
     was = hex;
+    typed = false;
     field.select();
   });
-  field.addEventListener("blur", () => {
-    const typed = field.value.trim();
-    if (!fromHex(typed)) {
+  const read = () => {
+    const text = field.value.trim();
+    if (typed && !fromHex(text)) {
       set(was, hex !== was);
-      say.textContent = `“${typed}” isn’t a hex color, so it’s still ${was}.`;
-    } else if (typed.toLowerCase().replace("#", "") !== hex.slice(1))
-      set(typed, true);
+      say.textContent = `“${text}” isn’t a hex color, so it’s still ${was}.`;
+    } else if (typed && text.toLowerCase().replace("#", "") !== hex.slice(1))
+      set(text, true);
+    typed = false;
     field.value = hex;
-  });
+  };
+  field.addEventListener("blur", read);
+  // Before the square or the strip takes it over.
+  el.addEventListener("pointerdown", (e) => e.target !== field && read(), true);
   field.addEventListener("keydown", (e) => e.key === "Enter" && field.blur());
   let timer;
   part(".picker-copy").onclick = async () => {

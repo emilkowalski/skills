@@ -16,7 +16,9 @@
  * - `rest: { start, move, end }` gets the one-finger drags at scale 1, with the
  *   same arguments as in drag.js. That's how a viewer swipes to the next one.
  * - Keys, when the frame has the focus: + − 0 and the arrows.
- * - `glide: false` keeps it where it was let go, for exact work.
+ * - `glide: false` keeps it where it was let go, for exact work. `give: false` makes the
+ *   edges hard, and `nudge: 8` lets the arrows move the picture itself, by that much.
+ * - Scrolling with a wheel zooms, and scrolls the page when it's all the way out.
  * - To crop a picture use crop.js. For something of your own, make the picture cover the frame at scale 1. `z.area()` is the part
  *   you see, as { x, y, width, height } from 0 to 1 of the picture.
  */
@@ -28,6 +30,8 @@ function zoom(
     max = 4,
     double = 2.5,
     glide = true,
+    give = true,
+    nudge = 0,
     fit: whole = false,
     changed = () => {},
     rest = null,
@@ -68,7 +72,8 @@ function zoom(
   };
   let center = null;
   /** The closest place without an empty edge. */
-  function inside({ s, x, y }, soft = false) {
+  function inside({ s, x, y }, bends = false) {
+    const soft = bends && give;
     const f = box();
     const h = home();
     const fit = (n, from, size, all) => {
@@ -206,8 +211,9 @@ function zoom(
     let next = begin.from;
     if (mode === "pinch") {
       const wanted = (begin.from.s * m.gap) / (begin.gap || 1);
-      const s =
-        wanted < min
+      const s = !give
+        ? Math.max(min, Math.min(max, wanted))
+        : wanted < min
           ? min - (min - wanted) * 0.4
           : wanted > max
             ? max + (wanted - max) * 0.25
@@ -272,10 +278,15 @@ function zoom(
   frame.addEventListener("pointercancel", lift);
   frame.addEventListener("dragstart", (e) => e.preventDefault());
 
-  // Scrolling and pinching on a trackpad come in as the same event.
+  // Scrolling and pinching on a trackpad come in as the same event. All the way out,
+  // it's the page that scrolls, but not halfway through one long turn of the wheel.
+  let wheeled = -Infinity;
   frame.addEventListener(
     "wheel",
     (e) => {
+      const out = !e.ctrlKey && e.deltaY > 0 && now.s <= min + 0.001;
+      if (out && e.timeStamp - wheeled > 300) return;
+      wheeled = e.timeStamp;
       e.preventDefault();
       stop();
       const f = box();
@@ -296,7 +307,7 @@ function zoom(
   );
   frame.addEventListener("keydown", (e) => {
     if (e.target !== frame || e.metaKey || e.ctrlKey) return;
-    const step = 96;
+    const step = nudge ? -nudge * (e.shiftKey ? 6 : 1) : 96;
     const way = {
       ArrowLeft: [step, 0],
       ArrowRight: [-step, 0],

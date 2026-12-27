@@ -13,7 +13,8 @@
  * scrolls. If nothing has to scroll there, `touch: "drag"` starts it right away. `l.hint`
  * says how it works, for a mouse or a finger: show that one.
  * Keys: arrows, with Shift to extend, Space, ⌘A or Ctrl+A, Escape. Put what you can
- * do with them, and how many there are, in a bar that shows when it isn't empty.
+ * do with them, and how many there are, in a bar that shows when it isn't empty, fixed at
+ * the bottom of the screen, so it's there however far down the list they are.
  */
 function lasso(
   area,
@@ -167,7 +168,16 @@ function lasso(
       clearTimeout(wait);
       area.removeAttribute("data-ready");
       if (!box && !own && !finger) paint(before); // a click beside everything
-      if (box) boxed = performance.now();
+      if (box) {
+        boxed = performance.now();
+        // The keys work from here on, Escape too.
+        const el = on.has(focus) ? focus : ([...on][0] ?? all()[0]);
+        if (el) {
+          focus = el;
+          for (const one of all()) one.tabIndex = one === el ? 0 : -1;
+          el.focus({ preventScroll: true });
+        }
+      }
       box?.remove();
       box = null;
       sure = false;

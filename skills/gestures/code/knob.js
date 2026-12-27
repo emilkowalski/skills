@@ -10,6 +10,9 @@
  *   .knob-mark { position: absolute; inset: 0; rotate: var(--turn); }   // put the line at its top
  *   // an arc around it: conic-gradient(from 225deg, orange calc(var(--share) * 270deg), #333 0 270deg, transparent 0)
  *
+ * Ticks or numbers around it belong to it: people put their finger there too. Let the knob
+ * reach that far: .knob::after { content: ""; position: absolute; inset: -32px; border-radius: 50%; }
+ *
  * Keep the mark at the edge, in the outer fifth, so it never runs through a number in the
  * middle.
  *
@@ -67,7 +70,9 @@ function knob(
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left - r.width / 2;
     const y = e.clientY - r.top - r.height / 2;
-    return { x, y, far: Math.hypot(x, y), size: r.width / 2 };
+    // The middle, where an angle means nothing. On a big dial that's a small part.
+    const core = Math.min(r.width * 0.2, 28);
+    return { x, y, far: Math.hypot(x, y), core };
   };
   drag(el, {
     axis: "both",
@@ -75,7 +80,7 @@ function knob(
       last = seen(e);
       // From near the middle an angle means nothing, so that's up and down, all
       // the way until they let go.
-      upright = last.far < last.size * 0.4;
+      upright = last.far < last.core;
       raw = before = now;
       el.toggleAttribute("data-dragging", true);
     },
@@ -86,11 +91,11 @@ function knob(
       else {
         // Only going around counts. Straight through the middle, where the
         // angle flips from one side to the other, turns nothing.
-        const far = Math.max(p.size * 0.5, last.far, p.far);
+        const far = Math.max(p.core, last.far, p.far);
         const around = last.x * p.y - last.y * p.x;
         const way = last.x * p.x + last.y * p.y;
         turn =
-          last.far > p.size * 0.5 && p.far > p.size * 0.5 && way > 0
+          last.far > p.core && p.far > p.core && way > 0
             ? (Math.atan2(around, way) * 180) / Math.PI
             : ((around / far ** 2) * 180) / Math.PI;
       }
