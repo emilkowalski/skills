@@ -4,6 +4,7 @@
  *
  *   board(el, {
  *     changed: ({ card, from, to, index }) => …,   // from and to are the columns' lists
+ *     open: (card) => …,               // a click anywhere on a card. Shows its details
  *   });
  *
  *   <div class="board" id="el">
@@ -11,7 +12,8 @@
  *       <h2 id="todo">To do</h2>
  *       <ul class="board-cards" data-name="To do">
  *         <li class="board-card" data-name="Fix the header">
- *           <button class="board-grip" type="button">⠿</button> …
+ *           <button class="board-grip" type="button">⠿</button>
+ *           <button type="button" data-open>Fix the header</button> …   // for the keyboard
  *
  * - An element with data-count in a column shows how many cards it has. It's kept
  *   right, also while one is in the air. Don't count them yourself.
@@ -22,7 +24,16 @@
  * - The code moves the <li>. In `changed`, update your data and the counts.
  *   Don't draw the board again.
  */
-function board(el, { changed = () => {} } = {}) {
+function board(el, { changed = () => {}, open } = {}) {
+  if (open)
+    el.addEventListener("click", (e) => {
+      const card = e.target.closest(".board-card");
+      const own = e.target.closest("a, button, input, select, textarea, label");
+      if (!card || own?.closest(".board-grip")) return;
+      // Its title may be a button, for the keyboard. Other buttons do their own thing.
+      if (own && own !== card.querySelector("[data-open]")) return;
+      open(card);
+    });
   const lists = () => [...el.querySelectorAll(".board-cards")];
   const cards = (list) => [...list.querySelectorAll(":scope > .board-card")];
   const name = (n) => n.dataset.name ?? n.textContent.trim();
@@ -123,10 +134,10 @@ function board(el, { changed = () => {} } = {}) {
       // it goes back to where it was.
       const all = el.getBoundingClientRect();
       const away =
-        mouse.y > all.bottom + 120 ||
-        mouse.y < all.top - 120 ||
-        mouse.x < all.left - 120 ||
-        mouse.x > all.right + 120;
+        mouse.y > all.bottom + 80 ||
+        mouse.y < all.top - 16 ||
+        mouse.x < all.left - 40 ||
+        mouse.x > all.right + 40;
       const list = away
         ? home.list
         : lists().reduce((a, b) => (off(b) < off(a) ? b : a));

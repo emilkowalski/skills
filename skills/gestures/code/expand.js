@@ -85,7 +85,15 @@ function expand(dialog, { fill = () => {} } = {}) {
     // If the page scrolled its place away, bring that back into view first.
     card.scrollIntoView({ block: "nearest", behavior: "instant" });
     t.set(now === 1 ? 0.9999 : now);
-    if (!(await t.to(0)) || !closing) return; // opened again meanwhile
+    t.to(0);
+    // The last few pixels take a spring long. They can press the next thing now.
+    await new Promise((done) => {
+      const check = () =>
+        !closing || t.get() < 0.003 ? done() : requestAnimationFrame(check);
+      check();
+    });
+    if (!closing) return; // opened again meanwhile
+    t.set(0);
     closing = false;
     card.style.visibility = "";
     dialog.close();

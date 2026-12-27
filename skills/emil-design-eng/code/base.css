@@ -93,7 +93,7 @@ html:has(dialog:modal) {
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: auto !important; /* also when the page turns it on */
   }
   button:active {
     transform: none;

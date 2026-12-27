@@ -363,6 +363,21 @@ function probe(phone) {
       break;
     }
   }
+  /* Links to nowhere. */
+  for (const a of all.filter((el) => el.matches("a[href]"))) {
+    const href = a.getAttribute("href");
+    const brand = a.closest("header, nav") && a.matches(":first-child");
+    const words = a.textContent.trim();
+    if (/^#(top)?$/.test(href) && !brand && !/\b(top|up|home)\b/i.test(words))
+      out.push(`${name(a)} only goes to the top. Build it, or leave it out`);
+    else if (
+      location.protocol === "file:" &&
+      !/^(#|\w[\w+.-]*:|\/\/)/.test(href)
+    )
+      out.push(
+        `${name(a)} goes to “${href}”, and that page isn't there. Build it here, or leave it out`,
+      );
+  }
   for (const img of all.filter((el) => el.localName === "img"))
     if (img.complete && !img.naturalWidth)
       out.push(`Picture didn't load: ${name(img)}`);
@@ -581,8 +596,36 @@ async function visit([name, width, height, phone]) {
       const before = await page.run(
         () => document.querySelectorAll("dialog[open], :popover-open").length,
       );
+      await page.run((id) => {
+        window.__changed = new Set();
+        window.__from = scrollY;
+        window.__watch?.disconnect();
+        window.__watch = new MutationObserver((list) => {
+          for (const m of list)
+            if (m.attributeName !== "data-look") window.__changed.add(m.type);
+        });
+        window.__watch.observe(document, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+        const el = document.querySelector(`[data-look="${id}"]`);
+        // The one that's already on, or that leaves the page, is fine.
+        window.__quiet =
+          el.matches(
+            ":disabled, [aria-disabled=true], [aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current]:not([aria-current=false]), [download], [type=submit], label *, [href='#'], [href='#top']",
+          ) || !!document.querySelector("canvas, audio, video");
+      }, thing.id);
       await click();
       await wait(320);
+      const still = await page.run(
+        () =>
+          !window.__quiet &&
+          !window.__changed?.size &&
+          Math.abs(scrollY - window.__from) < 2,
+      );
+      if (still) say(name, `Nothing happens when you press “${thing.name}”`);
       const now = await page.run(
         () => document.querySelectorAll("dialog[open], :popover-open").length,
       );

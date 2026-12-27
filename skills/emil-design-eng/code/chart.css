@@ -1,0 +1,107 @@
+.chart {
+  position: relative;
+}
+.chart > svg {
+  display: block;
+  width: 100%;
+  height: var(--chart-height, 260px);
+  overflow: visible;
+}
+.chart-hit {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--chart-height, 260px);
+  border-radius: 8px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+.chart-text {
+  fill: currentColor;
+  opacity: 0.72;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-line {
+  stroke: currentColor;
+  opacity: 0.12;
+}
+.chart-path {
+  fill: none;
+  stroke: var(--chart, #2563eb);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart-area {
+  fill: var(--chart, #2563eb);
+  opacity: 0.08;
+}
+.chart-path.chart-was {
+  stroke: var(--chart-before, #8a8a8a);
+  stroke-dasharray: 4 5;
+}
+.chart-bar {
+  fill: var(--chart, #2563eb);
+}
+.chart-bar[data-dim] {
+  opacity: 0.4;
+}
+.chart-cross {
+  stroke: currentColor;
+  opacity: 0.35;
+}
+.chart-dot {
+  fill: var(--chart, #2563eb);
+  stroke: var(--chart-back, #fff);
+  stroke-width: 2;
+}
+.chart-dot.chart-was {
+  fill: var(--chart-before, #8a8a8a);
+}
+.chart-tip {
+  position: absolute;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+}
+.chart-tip[hidden],
+.chart-legend[hidden] {
+  display: none;
+}
+.chart-tip div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.chart-tip strong {
+  font-variant-numeric: tabular-nums;
+}
+.chart-tip .chart-was {
+  opacity: 0.75;
+}
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.chart-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  margin-right: 6px;
+  border-top: 2px solid var(--chart, #2563eb);
+  vertical-align: middle;
+}
+.chart-legend span + span::before {
+  border-top: 2px dashed var(--chart-before, #8a8a8a);
+}

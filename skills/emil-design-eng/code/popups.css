@@ -28,6 +28,7 @@ dialog {
 [popover]:not(:popover-open),
 dialog:not([open]) {
   display: none !important;
+  pointer-events: none; /* and while it fades, what's under it can be pressed */
 }
 [popover]:popover-open,
 dialog[open] {
