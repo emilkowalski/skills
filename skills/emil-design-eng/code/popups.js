@@ -43,6 +43,11 @@ function popup(
       trigger.focus({ preventScroll: true });
   });
   if (!menu) return arrows(trigger, panel);
+  // Enter pressed twice chooses once. The second one would open it again.
+  let chosen = -Infinity;
+  trigger.addEventListener("click", (e) => {
+    if (!e.detail && performance.now() - chosen < 400) e.preventDefault();
+  });
 
   panel.setAttribute("role", "menu");
   const items = () => [
@@ -87,7 +92,9 @@ function popup(
     }
   });
   panel.addEventListener("click", (e) => {
-    if (e.target.closest('[role^="menuitem"]')) panel.hidePopover();
+    if (!e.target.closest('[role^="menuitem"]')) return;
+    chosen = performance.now();
+    panel.hidePopover();
   });
 }
 

@@ -11,6 +11,10 @@
  *     changed: ({ kept, skipped, left }) => …,    // after every decision and every Undo
  *   });
  *
+ * Do you show where they go, like a bin and a tray? Give it those too, and a card can be
+ * dropped on them: `piles: { left: bin, right: tray }`. One that's under the card gets
+ * data-over.
+ *
  *   <div class="deck" id="box"></div>   .deck { width: min(340px, 100%); height: 420px; }
  *
  * `kept` and `skipped` are the items so far, `left` is how many are still to
@@ -26,6 +30,7 @@ function deck(
     left = "Skip",
     right = "Keep",
     buttons = {},
+    piles = null,
     changed = () => {},
   },
 ) {
@@ -60,10 +65,18 @@ function deck(
     const yes = badge("right", right);
     // How far is far enough: a third of the card.
     const reach = () => (el.offsetWidth || 320) * 0.7;
+    const at = { x: 0, y: 0 }; // up and down only with piles to go to
+    const paint = (to) => {
+      Object.assign(at, to);
+      const turn = Math.max(-18, Math.min(18, at.x / 22));
+      el.style.transform =
+        at.x || at.y
+          ? `translate(${at.x}px, ${at.y}px) rotate(${turn}deg)`
+          : "";
+    };
+    const y = spring(0, (n) => paint({ y: n }));
     const x = spring(0, (n) => {
-      el.style.transform = n
-        ? `translateX(${n}px) rotate(${Math.max(-18, Math.min(18, n / 22))}deg)`
-        : "";
+      paint({ x: n });
       const share = n / (reach() / 2);
       for (const [b, s] of [
         [yes, share],
@@ -74,12 +87,43 @@ function deck(
       }
     });
     const one = { item, el, x, top: false };
+    /** The pile it's on, or that the finger is on. */
+    const over = (e) => {
+      const c = el.getBoundingClientRect();
+      const points = [
+        [e.clientX, e.clientY],
+        [c.left + c.width / 2, c.top + c.height / 2],
+      ];
+      return Object.entries(piles ?? {}).find(([, pile]) => {
+        const r = pile.getBoundingClientRect();
+        return points.some(
+          ([a, b]) =>
+            a > r.left - 12 &&
+            a < r.right + 12 &&
+            b > r.top - 12 &&
+            b < r.bottom + 12,
+        );
+      })?.[0];
+    };
+    const mark = (side) => {
+      for (const [k, pile] of Object.entries(piles ?? {}))
+        pile.toggleAttribute("data-over", k === side);
+    };
     drag(el, {
-      axis: "x",
+      axis: piles ? "both" : "x",
       when: () => one.top,
-      start: () => ({ x: x.grab() }),
-      move: ({ x: n }) => x.set(n),
-      end({ x: n, vx, back, cancelled }) {
+      start: () => ({ x: x.grab(), y: y.grab() }),
+      move({ x: n, y: m, event }) {
+        x.set(n);
+        if (!piles) return;
+        y.set(m);
+        mark(over(event));
+      },
+      end({ x: n, vx, back, cancelled, event }) {
+        mark();
+        const on = !cancelled && over(event);
+        if (on) return decide(on === "right" ? 1 : -1, 0, piles[on]);
+        y.to(0);
         // On the way back means they changed their mind.
         const to = cancelled || back ? 0 : aim(n, vx, [-reach(), 0, reach()]);
         if (to) decide(Math.sign(to), vx);
@@ -120,7 +164,7 @@ function deck(
   const next = () =>
     queue.length ? `Next: ${name(queue[0])}.` : "That was the last one.";
 
-  function decide(side, velocity = 0) {
+  function decide(side, velocity = 0, onto) {
     const one = pile.shift();
     if (!one) return;
     queue.shift();
@@ -135,8 +179,22 @@ function deck(
     const out = side * (innerWidth / 2 + one.el.offsetWidth);
     const gone = calm()
       ? one.el.animate({ opacity: [1, 0] }, 150).finished
-      : one.x.to(out, Math.abs(velocity) > 900 ? velocity : side * 900);
+      : onto
+        ? land(one.el, onto)
+        : one.x.to(out, Math.abs(velocity) > 900 ? velocity : side * 900);
     gone.then(() => one.el.remove());
+  }
+
+  /** Dropped on a pile: it shrinks into it. */
+  function land(el, pile) {
+    const a = el.getBoundingClientRect();
+    const b = pile.getBoundingClientRect();
+    const x = b.left + b.width / 2 - a.left - a.width / 2;
+    const y = b.top + b.height / 2 - a.top - a.height / 2;
+    return el.animate(
+      { translate: `${x}px ${y}px`, scale: 0.15, opacity: [1, 1, 0] },
+      { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    ).finished;
   }
 
   /** Brings the last one back, from the side it left on. */

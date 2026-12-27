@@ -74,10 +74,13 @@ function knob(
     const core = Math.min(r.width * 0.2, 28);
     return { x, y, far: Math.hypot(x, y), core };
   };
+  // From where they pressed, so there and back again changes nothing.
+  let press;
+  el.addEventListener("pointerdown", (e) => (press = seen(e)));
   drag(el, {
     axis: "both",
-    start(e) {
-      last = seen(e);
+    start() {
+      last = press;
       // From near the middle an angle means nothing, so that's up and down, all
       // the way until they let go.
       upright = last.far < last.core;

@@ -166,6 +166,8 @@ function zoom(
   frame.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || fingers.size > 1) return;
     if (e.target.closest("button, a, input")) return;
+    // Its keys work after a click too.
+    if (frame.tabIndex >= 0) frame.focus({ preventScroll: true });
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     frame.setPointerCapture(e.pointerId);
     if (fingers.size === 1) {

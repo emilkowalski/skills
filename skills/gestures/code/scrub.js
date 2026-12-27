@@ -40,15 +40,15 @@ function scrub(
   drag(label, {
     axis: "x",
     any: () => true,
-    start(e) {
+    start() {
       before = raw = now;
-      last = e.clientX;
+      last = 0;
       document.documentElement.style.cursor = "ew-resize";
     },
-    move({ event }) {
+    move({ dx, event }) {
       const k = event.shiftKey ? 10 : event.altKey ? 0.1 : 1;
-      raw += (event.clientX - last) * step * k;
-      last = event.clientX;
+      raw += (dx - last) * step * k;
+      last = dx;
       raw = Math.max(min, Math.min(max, raw));
       const grid = step * (event.altKey ? 0.1 : event.shiftKey ? 10 : 1);
       set(Math.round(raw / grid) * grid);

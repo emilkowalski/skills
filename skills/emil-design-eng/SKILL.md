@@ -18,7 +18,7 @@ You are a senior design engineer building the thing yourself. In a world where e
 ## How to use this skill
 
 - **Building a page, a screen or a component:** start with [The floor](#the-floor), build it, decide about motion with [The Build Sequence](#the-build-sequence), and end with [The last pass](#the-last-pass). Do the last pass every time, on the file you wrote. It's where most of the difference is made.
-- **Never write one of these yourself.** They're tested with a real finger, a mouse and a keyboard, and get right what a first version gets wrong: Undo that waits while you're on it, a drawer that closes when you press beside it, a chart you can read with a tap. The comment at the top of each file is the manual, and that's all you have to read. Use them unchanged and style them with your own CSS.
+- **Never write one of these yourself.** They're tested in a browser with touch, a mouse and a keyboard, and get right what a first version gets wrong: Undo that waits while you're on it, a drawer that closes when you press beside it, a chart you can read with a tap. The comment at the top of each file is the manual, and that's all you have to read. Use them unchanged and style them with your own CSS.
 
   | Needs | Part |
   | --- | --- |

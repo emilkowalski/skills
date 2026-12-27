@@ -149,6 +149,8 @@ function reorder(list, { handle, changed = () => {} } = {}) {
     drag(li, {
       axis: "y",
       handle: grip,
+      // Nothing scrolls from a handle, so a drag that starts sideways counts too.
+      any: () => !!handle,
       start() {
         lift();
         start = li.getBoundingClientRect().top;

@@ -6,6 +6,16 @@
   opacity: 0;
   color: var(--pull-color, currentColor);
 }
+/* Far enough: the ring closes, and it's a bit bigger. */
+.pull svg {
+  transition: scale 150ms ease-out;
+}
+.pull[data-ready]:not([data-busy]) svg {
+  scale: 1.2;
+}
+.pull[data-ready]:not([data-busy]) circle {
+  stroke-dasharray: 100 0;
+}
 .pull[data-busy] svg {
   animation: pull-spin 700ms linear infinite;
 }

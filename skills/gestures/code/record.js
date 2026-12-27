@@ -16,7 +16,8 @@
  *   should talk to a phone that isn't listening, so don't add a silent message for it.
  * - A tap or Enter starts it locked, with buttons to stop, delete and send: that's the way
  *   for a mouse, a keyboard and whoever can't hold. Escape throws it away.
- * - Under a second, nothing is sent: it says to hold longer.
+ * - Holding Space records as long as it's down, the same as a finger.
+ * - A short "yes" counts. Only under 0.3 seconds nothing is sent, and it says how it works.
  */
 function record(
   button,
@@ -172,14 +173,15 @@ function record(
     if (focus) button.focus({ preventScroll: true });
     const audio = await hush();
     if (!keep) return say(why, true);
-    if (n < 1) return say("Hold to record, or tap to record hands-free", true);
+    if (n < 0.3)
+      return say("Hold to record, or tap to record hands-free", true);
     say("Voice message sent");
     // The same number of bars, however long it is.
     const even = Array.from(
       { length: 40 },
       (_, i) => wave[Math.floor((i / 40) * wave.length)] ?? 0.08,
     );
-    send({ seconds: Math.round(n), audio, levels: even });
+    send({ seconds: Math.max(1, Math.round(n)), audio, levels: even });
   }
   /** The button goes along with the finger, one way at a time. */
   function pull(x, y) {
@@ -227,6 +229,35 @@ function record(
     const after = e.detail > 0 && used;
     used = false;
     if (!mode && !after) start("locked");
+  });
+  // Space is a finger too. A quick press starts it hands-free, like a tap.
+  let space = false;
+  button.addEventListener("keydown", (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    if (e.repeat || mode || space) return;
+    space = true;
+    used = false;
+    held = setTimeout(() => {
+      used = true;
+      start("held");
+    }, 180);
+  });
+  button.addEventListener("keyup", (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault(); // no click
+    if (!space) return;
+    space = false;
+    clearTimeout(held);
+    if (mode === "held") finish(true);
+    else if (!used) start("locked");
+    used = false;
+  });
+  button.addEventListener("blur", () => {
+    if (!space) return;
+    space = false;
+    clearTimeout(held);
+    if (mode === "held") secure();
   });
   button.style.touchAction = "none";
   button.addEventListener("contextmenu", (e) => e.preventDefault());

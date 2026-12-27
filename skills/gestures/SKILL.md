@@ -15,7 +15,7 @@ Otherwise, start on the request.
 
 ## Start from the tested code
 
-Gestures look easy and are full of things you only notice with a finger on the glass. The files in [code/](code/) already handle them, and every one was tested in a browser with real touch, mouse and keyboard input. So:
+Gestures look easy and are full of things you only notice with a finger on the glass. The files in [code/](code/) already handle them, and every one was tested in a browser with touch, mouse and keyboard input. So:
 
 1. **Find what you're building in the table.** Read the comment at the top of that file, the first 45 lines: it's the manual, with the markup and the options. You don't need the rest, or the files it needs.
 2. **Write your page around it**: the content, the looks, the calls. Style through the variables and classes it names. Never write a second version of something a part already does, like counting, undo, buttons or keys.
@@ -34,7 +34,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 
 | Building | Part | The call |
 | --- | --- | --- |
-| Swipe cards | `deck.js` | `deck(box, { items, card, left, right, buttons, changed })` |
+| Swipe cards | `deck.js` | `deck(box, { items, card, left, right, buttons, piles, changed })` |
 | Rows with swipe actions, or that open to show two or three choices | `rows.js` | `rows(ul, { left, right, undo })` |
 | Bottom sheet | `sheet.js` | `sheet(el, { stops: [".peek", 0.95] })` |
 | Drawer from the side, mobile menu, cart | `drawer.js` | `drawer(dialog, { side: "left" })` |

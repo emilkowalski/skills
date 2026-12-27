@@ -224,7 +224,9 @@ function command(
     const seen = rows.map((r, i) => (inside(r) ? i : -1)).filter((i) => i >= 0);
     if (seen.length) light(at < seen[0] ? seen[0] : seen.at(-1), false);
   });
+  let chosen = -Infinity;
   function run(item) {
+    chosen = performance.now();
     dialog.close();
     recent = [item.label, ...recent.filter((l) => l !== item.label)].slice(
       0,
@@ -296,7 +298,10 @@ function command(
   });
   if (button) {
     button.setAttribute("aria-haspopup", "dialog");
-    button.addEventListener("click", show);
+    // Enter pressed twice chooses once. The second one would open it again.
+    button.addEventListener("click", (e) => {
+      if (e.detail || performance.now() - chosen > 400) show();
+    });
     const keys = button.querySelector("[data-keys]");
     if (keys)
       matchMedia("(hover: none)").matches
