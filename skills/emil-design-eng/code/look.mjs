@@ -625,8 +625,19 @@ function focused() {
     (p) => getComputedStyle(el, p).outlineStyle !== "none",
   );
   el.dataset.tabbed = "";
+  // Is something that floats lying over it?
+  const over = document.elementFromPoint(
+    r.left + r.width / 2,
+    r.top + r.height / 2,
+  );
+  let lid = null;
+  for (let n = over; n && !n.contains(el); n = n.parentElement)
+    if (/fixed|sticky/.test(getComputedStyle(n).position)) lid = n;
   return {
     name: `${el.localName} “${(el.getAttribute("aria-label") || el.textContent.trim().replace(/\s+/g, " ")).slice(0, 40)}”`,
+    under: lid
+      ? `${lid.localName}${lid.id ? `#${lid.id}` : lid.classList[0] ? `.${lid.classList[0]}` : ""}`
+      : null,
     shows: on || near || next || inside || s.boxShadow !== "none",
     there:
       r.width > 0 &&
@@ -1098,6 +1109,11 @@ async function visit([name, width, height, phone]) {
       if (!on.there)
         say(name, `Tab goes to something you can't see: ${on.name}`);
       else if (!on.shows) say(name, `No focus ring: ${on.name}`);
+      else if (on.under)
+        say(
+          name,
+          `Tab goes to ${on.name}, but ${on.under} lies over it. Give html a scroll-padding of its height, and the page that much room at the end`,
+        );
     }
   }
   if (name === "phone") await handle(page, name);

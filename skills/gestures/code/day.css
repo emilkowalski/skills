@@ -140,7 +140,7 @@
     bottom: 14px;
   }
   .day-event[data-short] .day-grip {
-    left: 55%;
+    height: 21px;
   }
   .day-event[data-short] .day-grip::before {
     bottom: 12px;

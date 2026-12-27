@@ -6,6 +6,8 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+  /* What gets the focus never lands under a bar that sticks to the top or the bottom. */
+  scroll-padding: 80px 0 96px;
 }
 body {
   margin: 0;

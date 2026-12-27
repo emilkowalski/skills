@@ -15,6 +15,11 @@
  * `any: (target) => boolean` is for a spot where nothing scrolls, like a handle:
  * from there it starts in every direction, and still moves along its axis.
  *
+ * `every: 6` is for painting, rubbing, picking things up along the way, or anything that
+ * asks what's under the finger. A quick finger skips 50px between two moves. With this,
+ * `move` is called for a point every 6px, from the one that was pressed, and
+ * `document.elementFromPoint(event.clientX, event.clientY)` misses nothing.
+ *
  * What it takes care of:
  * - The page still scrolls the other way, and a tap is still a tap.
  * - Dragged away and back to where they started, it's exactly where it was. Don't add an
@@ -25,11 +30,14 @@
  *   mind. For anything that swipes away, that means it stays.
  * - If the browser takes over, or Escape is pressed, `cancelled` is true.
  */
-function drag(el, { axis = "both", start, move, end, when, any, handle = el }) {
+function drag(
+  el,
+  { axis = "both", start, move, end, when, any, every = 0, handle = el },
+) {
   const SLOP = axis === "both" ? 3 : 6; // px before a press becomes a drag
   let id = null;
   let active = false;
-  let from, base, trail, pressed;
+  let from, base, trail, pressed, passed;
 
   // Tells the browser which way it may still scroll. Without this, touch
   // drags get cancelled after a few pixels.
@@ -91,12 +99,36 @@ function drag(el, { axis = "both", start, move, end, when, any, handle = el }) {
       if (when && !when(way)) return done();
       active = true;
       base = { x: 0, y: 0, ...start?.(e) };
+      passed = null;
       handle.setPointerCapture(id);
       document.documentElement.style.userSelect = "none";
       getSelection()?.removeAllRanges(); // a mouse may have started one
     }
     trail.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-    move(place(e));
+    if (every) along(e);
+    else move(place(e));
+  }
+
+  /** All the points between the last one and this one. */
+  function along(e) {
+    const tell = (x, y) => {
+      const { target, pointerType, timeStamp } = e;
+      const event = { clientX: x, clientY: y, target, pointerType, timeStamp };
+      move(place(event));
+      passed = { x, y };
+    };
+    if (!passed) tell(from.x, from.y);
+    const all = e.getCoalescedEvents?.() ?? [];
+    for (const p of all.length ? all : [e]) {
+      const a = passed;
+      const far = Math.hypot(p.clientX - a.x, p.clientY - a.y);
+      const n = Math.ceil(far / every);
+      for (let k = 1; k <= n; k++)
+        tell(
+          a.x + ((p.clientX - a.x) * k) / n,
+          a.y + ((p.clientY - a.y) * k) / n,
+        );
+    }
   }
 
   function up(e) {

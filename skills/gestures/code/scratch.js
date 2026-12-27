@@ -8,8 +8,8 @@
  *   <div id="el"> <p>You won a free coffee</p> </div>  <button id="button">Reveal it</button>
  *
  * - `button` shows it at once, for a keyboard and for whoever can't scratch. Always give it.
- * - `back: 8` lets it come back by itself, like steam on a mirror or frost on a window: every
- *   spot is covered again after that many seconds. Then there's no end, unless you call `show()`.
+ * - `back: 8` lets it come back by itself, like steam on a mirror or frost on a window: it
+ *   creeps back over every spot, and after that many seconds it's covered again. Then there's no end, unless you call `show()`.
  *   With `cover: "rgb(225 232 236 / 0.94)"`, `text: ""` and `lines: false` it looks like steam.
  * - After half of it is gone, the rest fades away and `done` is called, once.
  * - What's under it isn't read out before that. Then it is.
@@ -39,14 +39,25 @@ function scratch(
   status.setAttribute("role", "status");
   el.append(inside, canvas, status);
   const pen = canvas.getContext("2d", { willReadFrequently: true });
+  // Where it has been rubbed. The cover minus this is what you see.
+  const mask = document.createElement("canvas");
+  const rubber = mask.getContext("2d");
   let over = false;
   let lines = []; // to draw it again when the size changes, from 0 to 1
   function paint() {
     const w = el.clientWidth;
     const h = el.clientHeight;
     const dpr = devicePixelRatio || 1;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    canvas.width = mask.width = w * dpr;
+    canvas.height = mask.height = h * dpr;
+    rubber.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const [a, b] of lines) rub(a, b);
+    draw();
+  }
+  function draw() {
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const dpr = devicePixelRatio || 1;
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     pen.clearRect(0, 0, w, h);
     pen.fillStyle = cover;
@@ -65,24 +76,21 @@ function scratch(
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     pen.fillText(text, w / 2, h / 2);
-    const now = performance.now();
-    if (back) lines = lines.filter((l) => now - l[2] < back * 1000);
-    for (const [a, b, t] of lines) rub(a, b, back && (now - t) / back / 1000);
-  }
-  /** `old` is how much of it is covered again, from 0 to 1. */
-  function rub(a, b, old = 0) {
-    const w = el.clientWidth;
-    const h = el.clientHeight;
     pen.save();
     pen.globalCompositeOperation = "destination-out";
-    pen.lineWidth = size * (1 - old * 0.5);
-    pen.globalAlpha = 1 - old ** 2;
-    pen.lineCap = "round";
-    pen.beginPath();
-    pen.moveTo(a.x * w, a.y * h);
-    pen.lineTo(b.x * w + 0.01, b.y * h);
-    pen.stroke();
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.drawImage(mask, 0, 0);
     pen.restore();
+  }
+  function rub(a, b) {
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    rubber.lineWidth = size;
+    rubber.lineCap = "round";
+    rubber.beginPath();
+    rubber.moveTo(a.x * w, a.y * h);
+    rubber.lineTo(b.x * w + 0.01, b.y * h);
+    rubber.stroke();
   }
   function gone() {
     const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
@@ -105,10 +113,26 @@ function scratch(
     done();
   }
   let frame = 0;
+  let faded = 0;
   function steam() {
     if (!back || frame) return;
+    // All of it at once, a little every tenth of a second, so it comes back evenly.
+    const STEP = 100;
+    faded = performance.now();
     const next = () => {
-      paint();
+      const now = performance.now();
+      while (now - faded > STEP) {
+        faded += STEP;
+        rubber.save();
+        rubber.globalCompositeOperation = "destination-out";
+        rubber.globalAlpha = 1 - 0.03 ** (STEP / (back * 1000));
+        rubber.fillRect(0, 0, el.clientWidth, el.clientHeight);
+        rubber.restore();
+      }
+      lines = lines.filter((l) => now - l[2] < back * 1000);
+      if (!lines.length)
+        rubber.clearRect(0, 0, el.clientWidth, el.clientHeight);
+      draw();
       frame = lines.length && !over ? requestAnimationFrame(next) : 0;
     };
     frame = requestAnimationFrame(next);
@@ -128,7 +152,8 @@ function scratch(
     last = at(e);
     lines.push([last, last, performance.now()]);
     rub(last, last);
-    steam();
+    if (back) steam();
+    else draw();
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!last || !e.isPrimary) return;
@@ -139,6 +164,7 @@ function scratch(
       rub(last, now);
       last = now;
     }
+    if (!back) draw();
   });
   const up = () => {
     if (!last) return;

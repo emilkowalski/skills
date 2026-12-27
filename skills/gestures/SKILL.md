@@ -106,6 +106,8 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **Close enough counts.** People can't hit an edge or a line to the pixel. Within about 16px of the end, the middle or a wall it goes all the way there, and a fold, a match or a level is done.
 - **It stays the same thing.** What was a striped shirt in the tray is a striped shirt in the suitcase, with its name. Only its size may change.
 - **Undo instead of asking.** A swipe that removes something puts up a toast with Undo, and Undo puts it back where it was.
+- **A value stays where they let go.** A blind at 50%, a volume or a split isn't thrown, however fast the finger was. Only use `vx` and `aim` for things that have stops, or that leave.
+- **Everything along the way counts.** Painting, wiping, or picking up what the finger crosses: give `drag` the option `every: 6`, or a quick finger skips the start and half of the rest.
 - **It leaves the way it was thrown**, past the edge of the window, and at the speed it left the finger. It enters and exits on the same side.
 - **On the way back means they changed their mind.** `end` gets `back` for that. For anything that swipes away, back means it stays, however far or fast it went.
 - **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
