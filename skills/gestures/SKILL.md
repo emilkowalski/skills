@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, resizable panels — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -35,6 +35,15 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Stacked toasts | `drag.js` `spring.js` `toasts.js` `toasts.css` | `toast("Saved", { action })` |
 | Card that opens into its full view | `spring.js` `expand.js` | `expand(dialog, { fill })` |
 | Resizable panels | `drag.js` `split.js` | `split(line, { size, min, max })` |
+| Photos that open full screen, with zoom | `drag.js` `spring.js` `zoom.js` `viewer.js` `viewer.css` | `viewer(grid)` |
+| Pinch zoom, crop, a map or canvas you move around | `drag.js` `spring.js` `zoom.js` | `zoom(frame, picture, { max: 4 })` |
+| Color square, equalizer, focus point | `drag.js` `pad.js`, and `slider.js` `slider.css` for the strips | `pad(square, { x, y, changed })` |
+| Round knob, dial | `drag.js` `knob.js` | `knob(el, { min, max, value })` |
+| Wheel picker for a time, date or amount | `drag.js` `wheel.js` `wheel.css` | `wheel(el, { values, value, label })` |
+| Tabs you swipe between | `drag.js` `carousel.js` `tabs.js` `tabs.css` | `tabs(el)` |
+| Stories | `drag.js` `spring.js` `stories.js` `stories.css` | `stories(dialog, { time: 5000 })` |
+| Notes, pictures or widgets you put anywhere | `drag.js` `spring.js` `free.js` | `free(canvas, { items: ".note", changed })` |
+| Blocks on a calendar or timeline | `drag.js` | see [On a grid of time](#on-a-grid-of-time) |
 
 A new page also starts with `../emil-design-eng/code/base.css`, before the other CSS. Menus, popovers, dialogs and tooltips aren't gestures: their tested code is in `../emil-design-eng/code/` too.
 
@@ -52,6 +61,17 @@ A new page also starts with `../emil-design-eng/code/base.css`, before the other
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
+
+## On a grid of time
+
+A calendar, a timeline or a video trimmer is `drag` on the y or x axis, and every position is rounded to the step before it's drawn, so what you see is what you get.
+
+- **Creating**: on the empty grid, `start` remembers the time under the finger and makes the block at one step. `move` stretches it to the time under the finger, up as well as down. A press that isn't dragged makes a block of the usual length. On touch, a drag on the empty grid has to scroll, so there a tap makes the block and its handles change it.
+- **Moving and resizing** are two `drag`s: one on the block with `handle: block`, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the day.
+- The block shows its time while it changes: "10:15 – 11:00".
+- Blocks at the same time sit next to each other, each with its share of the width. Work it out again after every change.
+- Keyboard: a block is a button. Up and down move it by a step, with Shift they change its end, Enter opens it, Delete removes it with Undo.
+- Escape during a drag puts everything back.
 
 ## Pictures
 

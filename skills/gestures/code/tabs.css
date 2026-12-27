@@ -1,0 +1,63 @@
+.tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tab-list {
+  position: relative;
+  flex: none;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--tab-border, rgb(127 127 127 / 0.25));
+}
+.tab-list button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--tab-text, inherit);
+  font: inherit;
+  font-weight: 500;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+.tab-list button[aria-selected="true"] {
+  opacity: 1;
+}
+.tab-list button:focus-visible {
+  outline-offset: -4px;
+}
+/* 100px wide, and scaled to the width of its tab. */
+.tab-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  height: 2px;
+  background: var(--tab-line, currentColor);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.tab-panels {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tab-panels::-webkit-scrollbar {
+  display: none;
+}
+.tab-panels > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}

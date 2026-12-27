@@ -1,0 +1,148 @@
+.stories {
+  position: fixed;
+  inset: 0;
+  width: min(100vw, 100dvh * 9 / 16, 460px);
+  height: min(100dvh, 820px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: #111;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+@media (max-width: 500px) {
+  .stories {
+    width: 100vw;
+    height: 100dvh;
+  }
+}
+@media (min-width: 501px) {
+  .stories,
+  .story {
+    border-radius: 14px;
+  }
+}
+.stories[open] {
+  opacity: 1;
+}
+@starting-style {
+  .stories[open] {
+    opacity: 0;
+  }
+}
+.stories::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
+html:has(.stories[open]) {
+  overflow: hidden;
+}
+.story {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.story[data-current] {
+  visibility: visible;
+}
+.stories-top {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 24px;
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+/* Out of the way while you hold. */
+.stories-top[data-quiet] {
+  opacity: 0;
+  transition-delay: 200ms;
+}
+.stories-bars {
+  display: flex;
+  gap: 4px;
+}
+.stories-bars i {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.35);
+}
+.stories-bars b {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+.stories-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+.stories-buttons button,
+.stories-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.stories button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.stories-arrow {
+  position: absolute;
+  top: calc(50% - 22px);
+  background: rgb(255 255 255 / 0.16);
+}
+.stories-arrow[aria-disabled="true"] {
+  opacity: 0.35;
+}
+.stories-arrow[data-do="previous"] {
+  left: -60px;
+}
+.stories-arrow[data-do="next"] {
+  right: -60px;
+}
+/* No room beside it: there for the keyboard and screen readers only. */
+@media (max-width: 620px) {
+  .stories-arrow:not(:focus-visible) {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+  .stories-arrow[data-do="previous"] {
+    left: 8px;
+  }
+  .stories-arrow[data-do="next"] {
+    right: 8px;
+  }
+}
+.stories-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
