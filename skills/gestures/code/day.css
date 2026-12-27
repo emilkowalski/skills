@@ -122,8 +122,14 @@
   background: var(--event);
   opacity: 0.55;
 }
+/* On one line it's at the end, beside the text. */
 .day-event[data-short] .day-grip::before {
+  left: auto;
+  right: 8px;
   bottom: 5px;
+}
+.day-event[data-short] {
+  padding-right: 38px;
 }
 @media (pointer: coarse) {
   .day-grip {
