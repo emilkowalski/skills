@@ -1,8 +1,8 @@
 /**
- * A strip of slides you swipe, drag, click or arrow through. Fingers get the
- * browser's own scrolling with scroll-snap, which already has momentum, can be
- * caught, and lets the page scroll the other way. This adds the rest: arrows,
- * dots, the keyboard, and dragging with a mouse. Needs drag.js.
+ * A strip of slides you swipe, drag, click or arrow through. It's a real
+ * scroller with scroll-snap, so a trackpad works too. Fingers and the mouse are
+ * followed here, so a second quick swipe counts while the first is still moving,
+ * which the browser's own snapping loses. Needs drag.js and spring.js.
  *
  *   carousel(strip, { previous, next, dots, changed: (i) => … });
  *
@@ -49,6 +49,9 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
 
   function go(i, behavior = calm.matches ? "instant" : "smooth") {
     const to = Math.max(0, Math.min(slides.length - 1, i));
+    slide.grab();
+    for (const s of slides) s.style.translate = "";
+    strip.style.scrollSnapType = "";
     heading =
       behavior === "smooth" && Math.abs(strip.scrollLeft - left(to)) > 1;
     strip.scrollTo({ left: left(to), behavior });
@@ -58,8 +61,11 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
   let quiet;
   strip.addEventListener("scroll", () => {
     clearTimeout(quiet);
-    quiet = setTimeout(() => (heading = false), 120);
-    if (heading) return;
+    if (heading) {
+      if (strip.style.scrollSnapType !== "none")
+        quiet = setTimeout(() => (heading = false), 120);
+      return;
+    }
     const x = strip.scrollLeft;
     const i = slides.reduce(
       (best, _, k) =>
@@ -68,8 +74,6 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
     );
     if (i !== at) show(i);
   });
-  // A finger on it takes over from whatever a click started.
-  strip.addEventListener("pointerdown", () => (heading = false));
 
   previous?.addEventListener("click", () => go(at - 1));
   next?.addEventListener("click", () => go(at + 1));
@@ -85,41 +89,53 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
     go(to);
   });
 
-  // The mouse. Snapping would fight it, so that's off until it lets go.
+  // Fingers and the mouse. Snapping would fight it, so that's off meanwhile.
+  const slide = spring(0, (x) => {
+    const end = left(slides.length - 1);
+    const held = Math.max(0, Math.min(end, x));
+    strip.scrollLeft = held;
+    // Past the first and the last one, the slides themselves give a little.
+    const over = held - x;
+    for (const s of slides) s.style.translate = over ? `${over}px 0` : "";
+  });
   let from = 0;
   drag(strip, {
     axis: "x",
-    when: ({ type }) => type === "mouse",
     start() {
       strip.style.scrollSnapType = "none";
       strip.style.cursor = "grabbing";
-      from = strip.scrollLeft;
-      strip.scrollTo({ left: from, behavior: "instant" });
-      return { x: -from };
+      heading = true; // the drag decides, not where it happens to be
+      strip.scrollTo({ left: strip.scrollLeft, behavior: "instant" });
+      from = at;
+      slide.set(strip.scrollLeft);
+      return { x: -slide.get() };
     },
-    move: ({ x }) => (strip.scrollLeft = -x),
-    end({ x, vx, cancelled }) {
+    move: ({ x }) => slide.set(rubber(-x, 0, left(slides.length - 1), 200)),
+    async end({ vx, back, cancelled }) {
       strip.style.cursor = "";
-      const to = cancelled
-        ? left(at)
-        : -aim(
-            x,
-            vx,
-            slides.map((_, i) => -left(i)),
-          );
-      const i = slides.findIndex((_, k) => Math.abs(left(k) - to) < 1);
-      // One slide at a time, however hard it's thrown.
-      const near = slides.findIndex(
-        (_, k) => Math.abs(left(k) - from) < strip.clientWidth / 2,
-      );
-      go(Math.max(near - 1, Math.min(near + 1, i)));
-      const back = () => (strip.style.scrollSnapType = "");
-      strip.addEventListener("scrollend", back, { once: true });
-      setTimeout(back, 700);
+      const flick = Math.abs(vx) > 300 ? -Math.sign(vx) : 0;
+      const closest = Math.round(slide.get() / (left(1) || 1));
+      // One at a time, however hard it's thrown, and counted from the one it was
+      // on its way to. So two quick swipes are two slides.
+      // Out and back again means they changed their mind.
+      const to =
+        cancelled || back
+          ? from
+          : Math.max(
+              0,
+              Math.min(
+                slides.length - 1,
+                flick
+                  ? from + flick
+                  : Math.max(from - 1, Math.min(from + 1, closest)),
+              ),
+            );
+      if (to !== at) show(to);
+      if (!(await slide.to(left(to), -vx))) return;
+      strip.style.scrollSnapType = "";
+      heading = false;
     },
   });
-  // Fingers scroll it natively, so the browser keeps both directions.
-  strip.style.touchAction = "";
 
   new ResizeObserver(() => go(at, "instant")).observe(strip);
   show(0);

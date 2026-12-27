@@ -15,13 +15,21 @@
  * - `rest: { start, move, end }` gets the one-finger drags at scale 1, with the
  *   same arguments as in drag.js. That's how a viewer swipes to the next one.
  * - Keys, when the frame has the focus: + − 0 and the arrows.
- * - To crop, make the picture cover the frame at scale 1. `z.area()` is the part
+ * - `glide: false` keeps it where it was let go, for exact work.
+ * - To crop a picture use crop.js. For something of your own, make the picture cover the frame at scale 1. `z.area()` is the part
  *   you see, as { x, y, width, height } from 0 to 1 of the picture.
  */
 function zoom(
   frame,
   target,
-  { min = 1, max = 4, double = 2.5, changed = () => {}, rest = null } = {},
+  {
+    min = 1,
+    max = 4,
+    double = 2.5,
+    glide = true,
+    changed = () => {},
+    rest = null,
+  } = {},
 ) {
   let now = { s: 1, x: 0, y: 0 };
   const fingers = new Map();
@@ -48,7 +56,15 @@ function zoom(
         ? ""
         : `translate(${n.x}px, ${n.y}px) scale(${n.s})`;
     changed({ scale: n.s, x: n.x, y: n.y });
+    // What's in the middle, as a share of the picture: for when it's resized.
+    const f = box();
+    const h = home();
+    center = {
+      x: (f.width / 2 - h.x - n.x) / (h.w * n.s || 1),
+      y: (f.height / 2 - h.y - n.y) / (h.h * n.s || 1),
+    };
   };
+  let center = null;
   /** The closest place without an empty edge. */
   function inside({ s, x, y }, soft = false) {
     const f = box();
@@ -101,8 +117,14 @@ function zoom(
     a = b = now;
   };
   const middle = () => [box().width / 2, box().height / 2];
-  const to = (s, px = middle()[0], py = middle()[1]) =>
-    settle(around(now, Math.max(min, Math.min(max, s)), px, py));
+  /** `quick` is for a slider, where the hand is the animation. */
+  const to = (s, px = middle()[0], py = middle()[1], quick = false) => {
+    if (quick) stop();
+    const next = around(now, Math.max(min, Math.min(max, s)), px, py);
+    if (!quick) return settle(next);
+    draw(inside(next));
+    a = b = now;
+  };
 
   /* One finger moves it, two scale it. */
   let begin; // what a move is measured from
@@ -152,7 +174,14 @@ function zoom(
       if (Math.hypot(dx, dy) < 6) return;
       moved = true;
       mode = big() ? "pan" : "rest";
-      begin = { ...m, from: now };
+      // Without the few pixels it took to notice, and no more than those.
+      const part = 6 / Math.hypot(dx, dy);
+      begin = {
+        ...m,
+        x: begin.x + dx * part,
+        y: begin.y + dy * part,
+        from: now,
+      };
       origin = { x: e.clientX, y: e.clientY };
       if (mode === "rest") rest.start?.({ dx, dy, event: e });
     }
@@ -181,6 +210,7 @@ function zoom(
         true,
       ),
     );
+    a = b = now;
   });
   function finishRest(e, cancelled) {
     const m = trail.at(-1) ?? origin;
@@ -219,8 +249,9 @@ function zoom(
       const { x, y } = begin;
       settle(around(now, s, x, y));
     } else {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const v =
-        cancelled || !trail.length
+        cancelled || !trail.length || !glide || calm
           ? { vx: 0, vy: 0 }
           : speed(trail, e.timeStamp);
       settle({ s, x: now.x + v.vx * 0.15, y: now.y + v.vy * 0.15 });
@@ -249,6 +280,7 @@ function zoom(
           ),
         ),
       );
+      a = b = now;
     },
     { passive: false },
   );
@@ -273,27 +305,40 @@ function zoom(
   new ResizeObserver(() => {
     if (fingers.size) return;
     stop();
-    draw(inside(now));
+    const h = home();
+    const f = box();
+    const c = center ?? { x: 0.5, y: 0.5 };
+    draw(
+      inside({
+        s: now.s,
+        x: f.width / 2 - h.x - c.x * h.w * now.s,
+        y: f.height / 2 - h.y - c.y * h.h * now.s,
+      }),
+    );
+    a = b = now;
   }).observe(frame);
 
   return {
     to,
     by: (k) => to(b.s * k),
-    reset: () => to(1),
+    /** Moves the picture, for arrow keys. */
+    move: (x, y) => settle({ s: b.s, x: b.x + x, y: b.y + y }),
+    reset: () => settle({ s: 1, x: 0, y: 0 }),
     /** Right away, without the trip. */
     clear() {
       stop();
       draw({ s: 1, x: 0, y: 0 });
     },
     scale: () => now.s,
+    /** Where it comes to rest, also while it's still sliding there. */
     area() {
       const f = box();
       const h = home();
-      const w = h.w * now.s;
-      const t = h.h * now.s;
+      const w = h.w * b.s;
+      const t = h.h * b.s;
       return {
-        x: -(h.x + now.x) / w,
-        y: -(h.y + now.y) / t,
+        x: -(h.x + b.x) / w,
+        y: -(h.y + b.y) / t,
         width: f.width / w,
         height: f.height / t,
       };

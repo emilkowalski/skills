@@ -39,18 +39,22 @@
     0 1px 4px rgb(0 0 0 / 0.2);
   cursor: grab;
 }
+/* Easier to hit than it looks. */
+.track:not(.compare) > .thumb::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
 [data-dragging] .thumb {
   cursor: grabbing;
 }
 
 /* Before and after: two pictures on top of each other and a line you drag.
-   <div class="compare track">
-     <img class="before"> <img class="after">             (or two <svg>s)
-     <span class="tag-before">Before</span> <span class="tag-after">After</span>
-     <div class="thumb"></div>
-   </div>
-   Left of the line is before, right of it is after. */
+   <div class="compare"> <img class="before"> <img class="after"> </div>
+   compare() in slider.js adds the tags and the line. Left of the line is before,
+   right of it is after. */
 .compare {
+  isolation: isolate;
   height: auto;
   margin-inline: 0;
   aspect-ratio: 3 / 2;
@@ -67,9 +71,11 @@
   pointer-events: none;
 }
 .compare > .after {
+  z-index: 1; /* on top, whichever comes first in the page */
   clip-path: inset(0 0 0 var(--b));
 }
 .compare > .thumb {
+  z-index: 3;
   top: 0;
   width: 44px;
   height: 100%;
@@ -109,6 +115,7 @@
 .tag-before,
 .tag-after {
   position: absolute;
+  z-index: 2;
   top: 12px;
   padding: 4px 10px;
   border-radius: 999px;

@@ -1,6 +1,6 @@
 /**
  * Tabs with panels you can swipe between. The line under them follows the
- * finger. Needs drag.js, carousel.js and tabs.css.
+ * finger. Needs drag.js, spring.js, carousel.js and tabs.css.
  *
  *   tabs(el, { changed: (i) => … });
  *
@@ -44,6 +44,9 @@ function tabs(el, { changed = () => {} } = {}) {
         t.tabIndex = k === i ? 0 : -1;
         panels[k].inert = k !== i;
       });
+      // After a swipe the focus goes along, so the arrows count from here.
+      if (list.contains(document.activeElement))
+        all[i].focus({ preventScroll: true });
       // Not scrollIntoView: that also scrolls the page.
       const t = all[i];
       const to = t.offsetLeft - (list.clientWidth - t.offsetWidth) / 2;

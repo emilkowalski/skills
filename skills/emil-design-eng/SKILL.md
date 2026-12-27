@@ -18,8 +18,10 @@ You are a senior design engineer building the thing yourself. In a world where e
 ## How to use this skill
 
 - **Building a page, a screen or a component:** start with [The floor](#the-floor), build it, decide about motion with [The Build Sequence](#the-build-sequence), and end with [The last pass](#the-last-pass). Do the last pass every time, on the file you wrote. It's where most of the difference is made.
-- **Menus, popovers, dialogs, tooltips:** read [code/popups.css](code/popups.css) and [code/popups.js](code/popups.js) first, and paste them in unchanged. They're tested in a browser: they close on Escape and outside, turn around halfway, give the focus back, and leave nothing behind to click or tab into.
-- **Anything people drag, swipe, hold or reorder, and stacked toasts:** use the `gestures` skill. It has tested code for all of it.
+- **Menus, popovers, dialogs, tooltips:** use [code/popups.js](code/popups.js) with [code/popups.css](code/popups.css), unchanged. They're tested in a browser: they close on Escape and outside, turn around halfway, give the focus back, and leave nothing behind to click or tab into. The comment at the top of each is the manual.
+- **Anything people drag, swipe, hold or reorder, stacked toasts, side drawers, carousels, audio players, uploads, star ratings, color pickers:** the `gestures` skill has tested code for each. Look at its table before you write your own.
+- **Don't type these files, paste them.** In a page of plain HTML, put `<!-- paste: base.css popups.js -->` in the `<head>`, before your own `<style>`, and run `node <this skill's folder>/code/paste.mjs index.html`. It brings what they need, from the `gestures` skill too. If you can't run it, read them and paste them in unchanged.
+- **In plain HTML, your own code goes in `<script type="module">`** at the end of the body. In a plain script, a `const top`, `name` or `status` clashes with the browser's own and nothing on the page works.
 - **Several things moving together** is `choreograph`. Motion that's already there, across a diff or an app, is `improve-animations`.
 
 Two failure modes, and the first is worse:
@@ -31,7 +33,7 @@ Never present motion options as a menu. Make the call, state the reasoning in on
 
 ## The floor
 
-Start with [code/base.css](code/base.css): read it and paste it in at the top of your CSS, or check that the project already does the same. It settles what's wrong on almost every page and never gets noticed on the machine it was built on. Then, for everything you add:
+Start with [code/base.css](code/base.css), before your own CSS, or check that the project already does the same. It settles what's wrong on almost every page and never gets noticed on the machine it was built on. Then, for everything you add:
 
 - **Every `:hover` rule goes inside `@media (hover: hover) and (pointer: fine)`.** On touch, hover sticks after a tap.
 - **Each animation has its own `prefers-reduced-motion` rule**: take out the movement, keep the fade.
@@ -41,6 +43,7 @@ Start with [code/base.css](code/base.css): read it and paste it in at the top of
 - **Works at 375px**: no sideways scrolling, grids fall back to one column of `minmax(0, 1fr)` (a bare `1fr` or `auto` grows with a toolbar or a long word inside it), long words break with `overflow-wrap: anywhere`, and rows of buttons wrap.
 - **Real elements**: `button` for actions, `a` for places, `label` for every field, a heading per section in order, `aria-label` on icon buttons.
 - **Pictures show something.** No photos at hand? Draw what each one shows as an SVG scene, a different one per picture. A gradient or a gray box looks like a page that failed to load.
+- **What people make or set is still there after a reload.** Save it in `localStorage`, in a `try`, when there's no server.
 - **Counts read right**: "1 bike matches", "2 bikes match", "No bikes match".
 - **All the states exist**: empty, one, many, loading, error, disabled, and the longest name you can think of.
 
@@ -193,7 +196,15 @@ The reduced-motion rule has to win. Match the specificity of the start and end s
 
 ## The last pass
 
-When you think you're done, go back over the file you wrote. Search it for each of these and fix every hit. Don't trust your memory of it, look.
+**First look at it.** This opens the page in Chrome on a computer, a phone and a phone on its side, presses everything, tabs through it, and lists what went wrong:
+
+```bash
+node <this skill's folder>/code/look.mjs index.html      # or http://localhost:3000/settings
+```
+
+Fix every line it prints, unless it's meant that way. Then **open the pictures it saved and look at them**, the phone ones first, as if somebody else made this. Is anything cut off, crowded, empty, or out of line? Is the most important thing the first thing you see? Fix that too, and run it again until there's nothing left.
+
+Then go back over the file you wrote. Search it for each of these and fix every hit. Don't trust your memory of it, look.
 
 | Search for | It has to be |
 | --- | --- |
@@ -214,7 +225,7 @@ When you think you're done, go back over the file you wrote. Search it for each 
 | Closed menus, panels, dialogs | `display: none`, `visibility: hidden` or `inert`. Never only `opacity: 0`. |
 | Buttons and links under 32px high | Padding, until a thumb can hit them. |
 
-Then use it once in your head, quickly: click everything twice, open two things, press Escape, tab through it, and look at it at 375px.
+Then run the look script once more. If you couldn't run it, use the page once in your head, quickly: click everything twice, open two things, press Escape, tab through it, and picture it at 375px. Say that you couldn't try it.
 
 ## Reference files
 

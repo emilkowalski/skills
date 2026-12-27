@@ -83,5 +83,48 @@ function pull(list, { refresh, reach = 72 } = {}) {
     },
   });
   allow();
+
+  // A pull that starts a little further down first scrolls to the top, and then
+  // goes on as this one. The browser has the pointer by then, but it still tells
+  // where the finger is.
+  const place = page ? window : list;
+  let further = null;
+  place.addEventListener(
+    "touchstart",
+    (e) => {
+      const lower = list.scrollTop > 0 && e.touches.length === 1 && !busy;
+      further = lower ? { from: null, trail: [] } : null;
+    },
+    { passive: true },
+  );
+  place.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!further) return;
+      const at = e.touches[0].clientY;
+      if (list.scrollTop > 0) {
+        if (further.from !== null) y.set(0);
+        further.from = null;
+        return;
+      }
+      if (further.from === null) {
+        further.from = at;
+        y.grab();
+      }
+      further.trail.push({ x: 0, y: at, t: e.timeStamp });
+      y.set(at > further.from ? rubber(at - further.from, 0, 0, 260) : 0);
+    },
+    { passive: true },
+  );
+  const lift = (e) => {
+    const { from, trail } = further ?? {};
+    further = null;
+    if (from == null || !trail.length) return;
+    const { vy } = speed(trail, e.timeStamp);
+    if (e.type === "touchend" && y.get() >= reach && vy > -200) run(vy);
+    else y.to(0);
+  };
+  place.addEventListener("touchend", lift);
+  place.addEventListener("touchcancel", lift);
   return { refresh: () => run() };
 }

@@ -1,0 +1,13 @@
+.lasso {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lasso-box {
+  position: absolute;
+  z-index: 5;
+  border: 1px solid var(--lasso, #2563eb);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--lasso, #2563eb) 14%, transparent);
+  pointer-events: none;
+}

@@ -1,0 +1,88 @@
+.crop {
+  width: min(360px, 100%);
+}
+.crop-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(127 127 127 / 0.2);
+  cursor: grab;
+}
+.crop-frame:active {
+  cursor: grabbing;
+}
+.crop-frame:focus-visible {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 3px;
+}
+.crop-frame img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.crop-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.crop-frame[data-round] .crop-shade {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 0 0 999px rgb(0 0 0 / 0.5);
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+.crop-zoom .track {
+  flex: 1;
+}
+.crop-zoom button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+.crop-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.crop-buttons button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(127 127 127 / 0.16);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.crop-buttons button[data-do="save"] {
+  background: var(--crop-accent, #171717);
+  color: var(--crop-accent-text, #fff);
+}
+.crop-say {
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+@media (max-height: 520px) {
+  .crop-frame {
+    width: min(100%, calc((100dvh - 180px) * var(--ratio)));
+    margin-inline: auto;
+  }
+}

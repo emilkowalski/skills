@@ -7,7 +7,8 @@
  *   trigger.onclick = () => s.open();         // or s.open(2)
  *
  *   <dialog class="stories" aria-label="Today at Nonna's">
- *     <article class="story" aria-label="Fresh pasta"> picture, text, links… </article> …
+ *     <article class="story" aria-label="Fresh pasta"> picture
+ *       <div class="story-text"> title, text, links, in white </div> </article> …
  *   </dialog>
  *
  * It makes the bars and the close, pause, previous and next buttons itself.
@@ -50,6 +51,7 @@ function stories(
     return b;
   });
 
+  dialog.tabIndex = -1;
   let at = 0;
   let done = 0; // ms of this one that have been seen
   let last = 0;
@@ -81,6 +83,12 @@ function stories(
       s.toggleAttribute("data-current", k === at);
       s.inert = k !== at;
     });
+    // A link in the one before may have had the focus. The keys need it here.
+    if (
+      !dialog.contains(document.activeElement) ||
+      all.some((s) => s.inert && s.contains(document.activeElement))
+    )
+      dialog.focus({ preventScroll: true });
     bars.forEach((b, k) => (b.style.transform = `scaleX(${k < at ? 1 : 0})`));
     arrows[0].setAttribute("aria-disabled", at === 0);
     status.textContent = `${at + 1} of ${all.length}. ${all[at].getAttribute("aria-label") ?? ""}`;

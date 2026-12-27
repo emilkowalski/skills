@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -17,37 +17,62 @@ Otherwise, start on the request.
 
 Gestures look easy and are full of things you only notice with a finger on the glass. The files in [code/](code/) already handle them, and every one was tested in a browser with real touch, mouse and keyboard input. So:
 
-1. **Find what you're building in the table and read those files, all of them.** Do this before you write any code, also for something small.
-2. **Paste them in unchanged**, comments included, and write your own markup, styles and calls around them. Don't rewrite them from memory, shorten them, or write a second version of something they already do. Style through the variables and classes they name.
-3. **Nothing fits?** Build it on `drag.js` and `spring.js`. Never write your own pointer handlers.
+1. **Find what you're building in the table.** Read the comment at the top of that file, the first 45 lines: it's the manual, with the markup and the options. You don't need the rest, or the files it needs.
+2. **Write your page around it**: the content, the looks, the calls. Style through the variables and classes it names. Never write a second version of something a part already does, like counting, undo, buttons or keys.
+3. **Paste the parts in, don't type them.** Put one line in the `<head>`, before your own `<style>`, with `base.css` and the parts you call. What they need comes along.
 
-| Building | Read | The call |
+   ```html
+   <!-- paste: base.css deck.js popups.js -->
+   ```
+
+   Then run `node <this skill's folder>/../emil-design-eng/code/paste.mjs index.html`. If you can't run it, read the files and paste them in unchanged.
+
+4. **Your own code goes in `<script type="module">`** at the end of the body. In a plain script, a `const top`, `name` or `status` clashes with the browser's own and nothing on the page works.
+5. **Look at it**: see [Before you're done](#before-youre-done).
+
+**Nothing fits?** Build it on `drag.js` and `spring.js`. Never write your own pointer handlers.
+
+| Building | Part | The call |
 | --- | --- | --- |
-| Swipe cards | `drag.js` `spring.js` `deck.js` `deck.css` | `deck(box, { items, card, left, right, buttons, changed })` |
-| Rows with swipe actions | `drag.js` `spring.js` `toasts.js` `toasts.css` `rows.js` `rows.css` | `rows(ul, { left, right, undo })` |
-| Bottom sheet, drawer | `drag.js` `spring.js` `sheet.js` `sheet.css` | `sheet(el, { stops: [".peek", 0.95] })` |
-| Carousel, gallery, onboarding steps | `drag.js` `carousel.js` | `carousel(strip, { previous, next, dots })` |
-| Range filter, slider, before/after picture, scrubber | `drag.js` `slider.js` `slider.css` | `slider(track, { min, max, values })` |
-| Reorder a list | `drag.js` `spring.js` `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
-| Board with columns | `drag.js` `spring.js` `board.js` `board.css` | `board(el, { changed })` |
-| Pull to refresh | `drag.js` `spring.js` `pull.js` `pull.css` | `pull(list, { refresh })` |
-| Hold to confirm | `hold.js` `hold.css` | `hold(button, { time: 1500, run })` |
-| Stacked toasts | `drag.js` `spring.js` `toasts.js` `toasts.css` | `toast("Saved", { action })` |
-| Card that opens into its full view | `spring.js` `expand.js` | `expand(dialog, { fill })` |
-| Resizable panels | `drag.js` `split.js` | `split(line, { size, min, max })` |
-| Photos that open full screen, with zoom | `drag.js` `spring.js` `zoom.js` `viewer.js` `viewer.css` | `viewer(grid)` |
-| Pinch zoom, crop, a map or canvas you move around | `drag.js` `spring.js` `zoom.js` | `zoom(frame, picture, { max: 4 })` |
-| Color square, equalizer, focus point | `drag.js` `pad.js`, and `slider.js` `slider.css` for the strips | `pad(square, { x, y, changed })` |
-| Round knob, dial | `drag.js` `knob.js` | `knob(el, { min, max, value })` |
-| Wheel picker for a time, date or amount | `drag.js` `wheel.js` `wheel.css` | `wheel(el, { values, value, label })` |
-| Tabs you swipe between | `drag.js` `carousel.js` `tabs.js` `tabs.css` | `tabs(el)` |
-| Stories | `drag.js` `spring.js` `stories.js` `stories.css` | `stories(dialog, { time: 5000 })` |
-| Notes, pictures or widgets you put anywhere | `drag.js` `spring.js` `free.js` | `free(canvas, { items: ".note", changed })` |
-| Blocks on a calendar or timeline | `drag.js` | see [On a grid of time](#on-a-grid-of-time) |
+| Swipe cards | `deck.js` | `deck(box, { items, card, left, right, buttons, changed })` |
+| Rows with swipe actions | `rows.js` | `rows(ul, { left, right, undo })` |
+| Bottom sheet | `sheet.js` | `sheet(el, { stops: [".peek", 0.95] })` |
+| Drawer from the side, mobile menu, cart | `drawer.js` | `drawer(dialog, { side: "left" })` |
+| Carousel, gallery, onboarding steps | `carousel.js` | `carousel(strip, { previous, next, dots })` |
+| Photos that open full screen, with zoom | `viewer.js` | `viewer(grid)` |
+| Range filter, slider, trimmer | `slider.js` | `slider(track, { min, max, values, fields })` |
+| Before/after picture | `slider.js` | `compare(el, { label, changed })` |
+| Audio or podcast player | `player.js` | `player(el, { src, title, artist })` |
+| Reorder a list | `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
+| Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
+| Board with columns | `board.js` | `board(el, { changed })` |
+| Day calendar you drag on | `day.js` | `day(el, { events, changed })` |
+| Notes, pictures or widgets you put anywhere | `free.js` | `free(canvas, { items: ".note", changed })` |
+| Resizable panels, table columns | `split.js` | `split(line, { size, min, max })` |
+| Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
+| Pull to refresh | `pull.js` | `pull(list, { refresh })` |
+| Hold to confirm | `hold.js` | `hold(button, { time: 1500, run })` |
+| Slide to confirm, unlock or pay | `commit.js` | `commit(el, { run })` |
+| Long press or right click for a menu | `press.js` | `press(el, actions, { button })` |
+| Stacked toasts | `toasts.js` | `toast("Saved", { action })` |
+| Card that opens into its full view | `expand.js` | `expand(dialog, { fill })` |
+| Tabs you swipe between | `tabs.js` | `tabs(el)` |
+| Stories | `stories.js` | `stories(dialog, { time: 5000 })` |
+| Color picker | `picker.js` | `picker(el, { value, changed })` |
+| Crop a picture | `crop.js` | `crop(el, { round: true, save })` |
+| Pinch zoom, a map or canvas you move around | `zoom.js` | `zoom(frame, picture, { max: 4 })` |
+| Equalizer, focus point, anything in two directions | `pad.js` | `pad(square, { x, y, changed })` |
+| Round knob, dial | `knob.js` | `knob(el, { min, max, value })` |
+| Wheel picker for a time, date or amount | `wheel.js` | `wheel(el, { values, value, label, loop })` |
+| Drag on a label to change a number | `scrub.js` | `scrub(label, input, { step })` |
+| Signature, drawing | `sign.js` | `sign(box, { color, changed })` |
+| Star rating | `stars.js` | `stars(el, { value, changed })` |
+| Upload by dropping files | `files.js` | `files(el, { accept, max, upload })` |
+| Blocks on a timeline | `drag.js` | see [On a grid of time](#on-a-grid-of-time) |
 
-A new page also starts with `../emil-design-eng/code/base.css`, before the other CSS. Menus, popovers, dialogs and tooltips aren't gestures: their tested code is in `../emil-design-eng/code/` too.
+Menus, popovers, dialogs and tooltips aren't gestures: that's `popups.js`, in `../emil-design-eng/code/`. The paste script knows it too.
 
-**In plain HTML**, put the CSS in your `<style>` and the scripts at the end of the body in the order of the table. **In React**, keep the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.
+**In React**, copy the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.
 
 ## What the code can't decide for you
 
@@ -57,6 +82,11 @@ A new page also starts with `../emil-design-eng/code/base.css`, before the other
 - **On the way back means they changed their mind.** `end` gets `back` for that. For anything that swipes away, back means it stays, however far or fast it went.
 - **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
 - **Derive the rest from the position.** Backdrop, badge, a price or a percentage next to it: all calculated from the same number, while it's dragged and not after, so they can't get out of step.
+- **Say what happens to it.** "Snoozed until tomorrow, 9:00" and not "Snoozed". If something moves to another place, like an archive, that place is on the page and shows it.
+- **A number that changes has room for its longest value**: `font-variant-numeric: tabular-nums` and its own line or a fixed width, so nothing next to it moves or wraps.
+- **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
+- **What it says is true on this screen.** "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger.
+- **There's something to try right away.** Start with believable content: six to ten items in a list, a board with cards in every column. An empty state is for later, not for the first look.
 - **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
@@ -64,14 +94,12 @@ A new page also starts with `../emil-design-eng/code/base.css`, before the other
 
 ## On a grid of time
 
-A calendar, a timeline or a video trimmer is `drag` on the y or x axis, and every position is rounded to the step before it's drawn, so what you see is what you get.
+A day calendar is `day.js`, and a trimmer is `slider.js` with `whole: true` and a `gap`. For a week, a timeline or a schedule, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
 
-- **Creating**: on the empty grid, `start` remembers the time under the finger and makes the block at one step. `move` stretches it to the time under the finger, up as well as down. A press that isn't dragged makes a block of the usual length. On touch, a drag on the empty grid has to scroll, so there a tap makes the block and its handles change it.
-- **Moving and resizing** are two `drag`s: one on the block with `handle: block`, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the day.
-- The block shows its time while it changes: "10:15 – 11:00".
-- Blocks at the same time sit next to each other, each with its share of the width. Work it out again after every change.
-- Keyboard: a block is a button. Up and down move it by a step, with Shift they change its end, Enter opens it, Delete removes it with Undo.
-- Escape during a drag puts everything back.
+- **Moving and resizing** are two `drag`s: one on the block, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the axis.
+- On touch, a drag on the empty grid has to scroll. A tap makes a block, or holding for a moment and then dragging.
+- The block shows its time while it changes: "10:15 – 11:00". Blocks at the same time sit next to each other, each with its share of the room.
+- Keyboard: a block is a button. Arrows move it by a step, with Shift they change its end, Enter opens it, Delete removes it with Undo. Escape during a drag puts everything back.
 
 ## Pictures
 
@@ -79,7 +107,7 @@ A gallery of gradients can't be judged by anyone, and neither can the gesture on
 
 - Draw each one as an inline SVG scene that shows what its caption says, from a dozen shapes or more. A bedroom has a bed with pillows, a lamp and a window. A lake has water, a far shore, trees and a jetty. Someone who can't read the caption should still be able to name it.
 - **Every picture is a different scene**, not one drawing in other colors, and with its own light: morning, night, inside, outside.
-- A before and an after are the same drawing twice, drawn from one function or `<symbol>`. The after is clean and in full color. The before has what the service repairs: faded, stained, scratched, torn.
+- A before and an after are the same drawing twice, drawn from one function or `<symbol>`, so everything lines up. The after is clean and in full color. The before has what the service repairs: faded, stained, scratched, torn. Two half pictures don't work: each one is complete, and the difference shows everywhere.
 - Leave a comment where the real photos go.
 
 ## If you write in Motion
@@ -120,20 +148,26 @@ With Base UI's Drawer, use `cubic-bezier(0.32, 0.72, 0, 1)` over 500ms, and turn
 
 ## Before you're done
 
-Go through these in your own file. Each one is something people run into in the first minute:
+**Look at it.** This opens your page in Chrome on a computer, a phone and a phone on its side, presses and drags everything, and lists what went wrong:
 
-- [ ] The tested files are in there unchanged, and nothing else listens to `pointermove` or `touchmove`.
-- [ ] Every gesture also has a button, and the keyboard reaches it. Nothing hidden can be reached.
+```bash
+node <this skill's folder>/../emil-design-eng/code/look.mjs index.html
+```
+
+Fix every line it prints, unless it's meant that way. Then **open the pictures it saved and look at them**, the phone ones first, as if somebody else made this. Is anything cut off, crowded, empty, off center, or hard to read on a picture? Can you tell what each drawing shows? Fix that too, and run it again until there's nothing left. A page nobody looked at is where the embarrassing mistakes are.
+
+Then go through what a script can't see:
+
+- [ ] Every gesture also has a button, and the keyboard reaches it.
 - [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
-- [ ] Nothing covers the controls on a 375px phone, nothing scrolls sideways, and what's in a grid sits in `minmax(0, 1fr)`.
+- [ ] Nothing covers the controls on a phone, and on its side (780×390) you see what you change and its result together.
 - [ ] Images can't be dragged out or selected: `draggable="false"` and `user-select: none` on what moves.
-- [ ] Buttons are at least 44px high on touch, and hover styles sit in `@media (hover: hover)`.
 - [ ] What changed is announced in a `role="status"` element, and the focus isn't lost when something is removed.
 - [ ] Empty, one, first and last: no more cards, "1 bike matches", the last slide.
+- [ ] No `MutationObserver` or `ResizeObserver` changes what it watches. That's an endless loop, and the page freezes.
 - [ ] Text next to a gesture, like a count, a price or a percentage, is right while it's dragged.
-- [ ] Every picture shows what its caption says.
 
-If you can't try it on a phone, say so, and say what to try first.
+If you couldn't run it, say so. Say what to try on a real phone first.
 
 ---
 

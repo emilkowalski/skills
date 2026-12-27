@@ -133,11 +133,14 @@ function rows(
       }
       actions[side].run?.(li);
       changed(here().length);
-      x.to((side === "left" ? -1 : 1) * width(), velocity).then((arrived) => {
-        if (!arrived || !li.dataset.gone) return;
-        li.toggleAttribute("data-closed", true); // closes the gap
-        setTimeout(() => (li.hidden = !!li.dataset.gone), 220);
-      });
+      x.to((side === "left" ? -1 : 1) * width(), velocity);
+      // The gap closes while it's still leaving, so the next row is under the
+      // finger in time for the next swipe.
+      setTimeout(
+        () => li.dataset.gone && li.toggleAttribute("data-closed", true),
+        100,
+      );
+      setTimeout(() => (li.hidden = !!li.dataset.gone), 320);
       const done = actions[side].done ?? actions[side].label;
       const note = toast(`${done}: ${title}`, {
         // It takes a while to get to with Tab.

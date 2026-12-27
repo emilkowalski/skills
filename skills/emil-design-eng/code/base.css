@@ -83,6 +83,7 @@ html:has(dialog:modal) {
 /* For screen readers only. */
 .sr-only {
   position: absolute;
+  left: 0; /* or one in a scrolling row makes the page wider */
   width: 1px;
   height: 1px;
   overflow: hidden;

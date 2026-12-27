@@ -39,6 +39,19 @@
   color: var(--hold-fill-text, #fff);
   pointer-events: none;
 }
+.hold-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .hold {
     transition: none;

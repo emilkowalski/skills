@@ -1,0 +1,64 @@
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.stars-row {
+  display: flex;
+  margin-inline: -6px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.stars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.stars svg {
+  width: 32px;
+  height: 32px;
+  fill: transparent;
+  stroke: var(--stars-line, #767676);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition:
+    fill 120ms ease,
+    stroke 120ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.stars label[data-on] svg {
+  fill: var(--stars, #f59e0b);
+  stroke: var(--stars-edge, #b45309);
+}
+.stars label:active svg {
+  transform: scale(0.9);
+}
+.stars-row:not([data-pointer]) input:focus-visible + svg {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.stars-name {
+  min-width: 72px;
+  font-size: 15px;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stars label:active svg {
+    transform: none;
+  }
+}

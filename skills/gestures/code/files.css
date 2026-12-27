@@ -1,0 +1,122 @@
+.files-drop {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 36px 20px;
+  border: 1.5px dashed var(--files-line, rgb(127 127 127 / 0.6));
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.files-hint {
+  font-size: 14px;
+  color: var(--files-muted, #666);
+}
+.files[data-over] .files-drop {
+  border-color: var(--files-accent, #2563eb);
+  background: color-mix(in srgb, var(--files-accent, #2563eb) 10%, transparent);
+}
+@media (hover: hover) {
+  .files-drop:hover {
+    border-color: var(--files-accent, #2563eb);
+  }
+}
+.files-say {
+  margin: 10px 0 0;
+  color: var(--files-problem, #b91c1c);
+  font-size: 14px;
+}
+.files-say:empty {
+  display: none;
+}
+.files-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.files-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgb(127 127 127 / 0.1);
+}
+.files-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgb(127 127 127 / 0.2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.files-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.files-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.files-name b {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.files-name span {
+  color: var(--files-muted, #666);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.files-list button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.files-list button[hidden] {
+  display: none;
+}
+.files-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--files-accent, #2563eb);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition:
+    transform 200ms linear,
+    opacity 200ms ease 200ms;
+}
+li:not([data-state="sending"]) > .files-bar {
+  opacity: 0;
+}

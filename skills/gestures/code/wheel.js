@@ -8,6 +8,7 @@
  *     changed: (n) => …,                  // when it comes to rest, and per key
  *   });
  *   hours.set(8); hours.value();
+ *   wheel(el, { …, loop: true })          // 59 is right above 00: for hours and minutes
  *
  *   <div class="wheels"> <div id="hours"></div> <div id="minutes"></div> </div>
  *
@@ -17,8 +18,20 @@
  */
 function wheel(
   el,
-  { values, value = values[0], label, format = String, changed = () => {} },
+  {
+    values: once,
+    value = once[0],
+    label,
+    format = String,
+    loop = false,
+    changed = () => {},
+  },
 ) {
+  // Going round and round is the same values many times over. At rest it moves
+  // to the ones in the middle, which nobody can see.
+  const ROUNDS = loop ? 9 : 1;
+  const values = Array.from({ length: ROUNDS }, () => once).flat();
+  const middle = once.length * Math.floor(ROUNDS / 2);
   const ROW = 40; // the same as in wheel.css
   el.classList.add("wheel");
   el.tabIndex = 0;
@@ -29,14 +42,14 @@ function wheel(
     .join("");
   const rows = [...el.children];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let at = Math.max(0, values.indexOf(value));
-  let said = at;
+  let at = middle + Math.max(0, once.indexOf(value));
+  let said = values[at];
 
   const aria = () => {
     el.setAttribute("aria-valuetext", format(values[at]));
-    el.setAttribute("aria-valuenow", at);
+    el.setAttribute("aria-valuenow", at % once.length);
     el.setAttribute("aria-valuemin", 0);
-    el.setAttribute("aria-valuemax", values.length - 1);
+    el.setAttribute("aria-valuemax", once.length - 1);
   };
   /** Every row turns away from the middle, like on a drum. */
   function draw() {
@@ -49,10 +62,12 @@ function wheel(
       row.style.opacity = Math.max(0.15, 1 - Math.abs(off) * 0.32);
     });
   }
-  function rest() {
-    if (at === said) return;
-    said = at;
-    changed(values[at]);
+  function rest(still = false) {
+    if (still && loop && Math.abs(at - middle) >= once.length)
+      go(middle + (at % once.length), true);
+    if (values[at] === said) return;
+    said = values[at];
+    changed(said);
   }
   let quiet;
   el.addEventListener("scroll", () => {
@@ -68,7 +83,7 @@ function wheel(
     clearTimeout(quiet);
     quiet = setTimeout(() => {
       heading = false;
-      rest();
+      rest(true);
     }, 100);
   });
   let heading = false; // on the way because of a key or a click
@@ -91,8 +106,8 @@ function wheel(
       ArrowDown: at + 1,
       PageUp: at - 5,
       PageDown: at + 5,
-      Home: 0,
-      End: values.length - 1,
+      Home: at - (at % once.length),
+      End: at - (at % once.length) + once.length - 1,
     }[e.key];
     if (to !== undefined) go(to);
     else if (/^[0-9a-z]$/i.test(e.key)) {
@@ -103,10 +118,10 @@ function wheel(
         String(v).toLowerCase() === typed ||
         format(v).toLowerCase() === typed ||
         format(v).toLowerCase().startsWith(typed);
-      const exact = values.findIndex((v) => String(v).toLowerCase() === typed);
-      const i = exact >= 0 ? exact : values.findIndex(same);
+      const exact = once.findIndex((v) => String(v).toLowerCase() === typed);
+      const i = exact >= 0 ? exact : once.findIndex(same);
       if (i < 0) typed = e.key.toLowerCase();
-      if (i >= 0) go(i);
+      if (i >= 0) go(at - (at % once.length) + i);
     } else return;
     e.preventDefault();
     rest();
@@ -147,10 +162,10 @@ function wheel(
   return {
     value: () => values[at],
     set(v) {
-      const i = values.indexOf(v);
+      const i = once.indexOf(v);
       if (i < 0) return;
-      said = i;
-      go(i);
+      said = v;
+      go(at - (at % once.length) + i);
     },
   };
 }

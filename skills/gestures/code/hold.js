@@ -10,6 +10,8 @@
  * the text is readable on both sides of the edge. Don't add one, and set the
  * colors with --hold-bg, --hold-text, --hold-fill and --hold-fill-text. Leave
  * the label as it is while it's held: the fill already says what's happening.
+ * The label says to hold: "Hold to delete", not "Delete". A quick tap shows
+ * `hint` above the button for a moment.
  *
  * The button gets data-holding while it's pressed and data-done after. A timer
  * decides, never the end of an animation.
@@ -25,6 +27,30 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
   button.append(label, fill);
   if (!button.getAttribute("aria-description"))
     button.setAttribute("aria-description", hint);
+
+  // A tap says what to do instead of doing nothing.
+  const tip = document.createElement("div");
+  tip.className = "hold-tip";
+  tip.popover = "manual";
+  tip.textContent = hint;
+  tip.setAttribute("role", "status");
+  let away;
+  function explain() {
+    clearTimeout(away);
+    document.body.append(tip);
+    tip.showPopover();
+    const b = button.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const above = b.top - tip.offsetHeight - 8;
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2))}px`;
+    tip.style.top = `${above < 8 ? b.bottom + 8 : above}px`;
+    away = setTimeout(hush, 1800);
+  }
+  const hush = () => {
+    clearTimeout(away);
+    tip.remove();
+  };
+  addEventListener("scroll", hush, true);
 
   let pointer = null;
   let holding = false;
@@ -60,6 +86,7 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
 
   function press() {
     if (holding || button.disabled || button.hasAttribute("data-done")) return;
+    hush();
     holding = true;
     button.toggleAttribute("data-holding", true);
     share = 0;
@@ -79,9 +106,10 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
     frame = requestAnimationFrame(step);
   }
 
-  function cancel() {
+  function cancel(letGo = false) {
     pointer = null;
     if (!holding) return;
+    if (letGo && performance.now() - from < Math.min(400, time / 2)) explain();
     holding = false;
     button.removeAttribute("data-holding");
     cancelAnimationFrame(frame);
@@ -116,7 +144,10 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
       cancel();
   });
   for (const type of ["pointerup", "pointercancel", "pointerleave"])
-    button.addEventListener(type, (e) => e.pointerId === pointer && cancel());
+    button.addEventListener(
+      type,
+      (e) => e.pointerId === pointer && cancel(type === "pointerup"),
+    );
   addEventListener("keydown", (e) => e.key === "Escape" && cancel());
   button.addEventListener("keydown", (e) => {
     if (e.key !== " " && e.key !== "Enter") return;
@@ -125,10 +156,10 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
   });
   button.addEventListener(
     "keyup",
-    (e) => (e.key === " " || e.key === "Enter") && cancel(),
+    (e) => (e.key === " " || e.key === "Enter") && cancel(true),
   );
-  button.addEventListener("blur", cancel);
-  addEventListener("blur", cancel); // switched to another window
+  button.addEventListener("blur", () => cancel());
+  addEventListener("blur", () => cancel()); // switched to another window
   button.addEventListener("contextmenu", (e) => e.preventDefault());
   return {
     /** Makes it usable again, for a button that stays. */

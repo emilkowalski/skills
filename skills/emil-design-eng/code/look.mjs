@@ -1,0 +1,627 @@
+#!/usr/bin/env node
+/**
+ * Opens a page in Chrome like a visitor would, on a computer, on a phone and on a
+ * phone on its side. Presses everything, drags what can be dragged, tabs through
+ * it, and says what went wrong. Saves pictures in .look/, so you can see it for yourself.
+ *
+ *   node look.mjs index.html          // or http://localhost:3000/settings
+ *
+ * Needs Node 22 and Chrome, and installs nothing. CHROME=<path> if it can't find
+ * it. What it lists are things to look at: most are mistakes, some may be meant.
+ */
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const target = process.argv[2];
+if (!target) {
+  console.log("node look.mjs <file or URL>");
+  process.exit(1);
+}
+const url = /^https?:/.test(target)
+  ? target
+  : pathToFileURL(resolve(target)).href;
+const chrome = [
+  process.env.CHROME,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+].find((p) => p && existsSync(p));
+if (!chrome || typeof WebSocket === "undefined") {
+  console.log(
+    chrome
+      ? "This needs Node 22 or newer."
+      : "No Chrome here. Set CHROME=<path>, or go through the checklist by hand.",
+  );
+  process.exit(0);
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Next to where you work, so they can be opened, and out of git.
+const pictures = join(process.cwd(), ".look");
+mkdirSync(pictures, { recursive: true });
+writeFileSync(join(pictures, ".gitignore"), "*\n");
+const saved = new Set();
+// A few profiles that get used again, so nothing piles up.
+const profile = join(tmpdir(), `look-chrome-${process.pid % 32}`);
+mkdirSync(profile, { recursive: true });
+
+/* ------------------------------- Chrome -------------------------------- */
+
+const child = spawn(
+  chrome,
+  [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--mute-audio",
+    "--hide-scrollbars",
+    "about:blank",
+  ],
+  { stdio: ["ignore", "ignore", "pipe"] },
+);
+const quit = (code) => {
+  child.kill();
+  process.exit(code);
+};
+setTimeout(() => {
+  console.log("Stopped after two minutes, so this may not be all.\n");
+  report();
+  quit(1);
+}, 120_000).unref();
+const address = await new Promise((done) => {
+  let text = "";
+  child.stderr.on("data", (d) => {
+    text += d;
+    const found = text.match(/ws:\/\/\S+/);
+    if (found) done(found[0]);
+  });
+  child.on("exit", () => done(null));
+});
+if (!address) {
+  console.log("Chrome didn't start. Go through the checklist by hand.");
+  process.exit(0);
+}
+const socket = new WebSocket(address);
+await new Promise((r) => (socket.onopen = r));
+let count = 0;
+const waiting = new Map();
+const listeners = new Set();
+socket.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.id) waiting.get(m.id)?.(m);
+  else for (const l of listeners) l(m);
+};
+/** Resolves with null when there's no answer: the page hangs. */
+const send = (method, params = {}, sessionId, ms = 8000) =>
+  new Promise((done) => {
+    const id = ++count;
+    const timer = setTimeout(() => done(null), ms);
+    waiting.set(id, (m) => {
+      clearTimeout(timer);
+      waiting.delete(id);
+      done(m.result ?? { error: m.error?.message });
+    });
+    socket.send(JSON.stringify({ id, method, params, sessionId }));
+  });
+
+const found = []; // [where, what]
+const say = (where, what) => {
+  if (!found.some((f) => f[1] === what)) found.push([where, what]);
+};
+
+async function open(name, width, height, phone) {
+  const { targetId } = await send("Target.createTarget", {
+    url: "about:blank",
+  });
+  const { sessionId } = await send("Target.attachToTarget", {
+    targetId,
+    flatten: true,
+  });
+  const cdp = (method, params, ms) => send(method, params, sessionId, ms);
+  let doing = "loading";
+  const listen = (m) => {
+    if (m.sessionId !== sessionId) return;
+    if (m.method === "Runtime.exceptionThrown") {
+      const e = m.params.exceptionDetails;
+      const text = (e.exception?.description ?? e.text).split("\n")[0];
+      say(
+        name,
+        `JavaScript error while ${doing}: ${text} (line ${e.lineNumber + 1})`,
+      );
+    }
+    if (m.method === "Log.entryAdded" && m.params.entry.level === "error")
+      say(
+        name,
+        `Error while ${doing}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`,
+      );
+    if (m.method === "Page.javascriptDialogOpening") {
+      say(
+        name,
+        `A browser dialog while ${doing}: “${m.params.message}”. Use an Undo or a <dialog>.`,
+      );
+      cdp("Page.handleJavaScriptDialog", { accept: false });
+    }
+  };
+  listeners.add(listen);
+  await Promise.all(["Page", "Runtime", "Log"].map((d) => cdp(`${d}.enable`)));
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    deviceScaleFactor: phone ? 2 : 1,
+    mobile: phone,
+  });
+  if (phone)
+    await cdp("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+  await cdp("Page.setInterceptFileChooserDialog", { enabled: true });
+  const load = async () => {
+    await cdp("Page.navigate", { url });
+    await wait(900);
+  };
+  await load();
+  const page = {
+    cdp,
+    load,
+    doing: (text) => (doing = text),
+    async run(fn, ...args) {
+      const r = await cdp("Runtime.evaluate", {
+        expression: `(${fn})(...${JSON.stringify(args)})`,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      // No answer in eight seconds: it's stuck in a loop.
+      if (r === null) throw new Error(`The page hangs while ${doing}`);
+      return r.result?.value;
+    },
+    async picture(file) {
+      const r = await cdp("Page.captureScreenshot", { format: "png" });
+      if (r?.data)
+        writeFileSync(join(pictures, file), Buffer.from(r.data, "base64"));
+      if (r?.data) saved.add(file);
+    },
+    async key(key, code = key, keyCode = 0, modifiers = 0) {
+      for (const type of ["rawKeyDown", "keyUp"])
+        await cdp("Input.dispatchKeyEvent", {
+          type,
+          key,
+          code,
+          windowsVirtualKeyCode: keyCode,
+          modifiers,
+        });
+    },
+    async close() {
+      listeners.delete(listen);
+      await send("Target.closeTarget", { targetId });
+    },
+  };
+  return page;
+}
+
+/* ----------------------------- In the page ------------------------------ */
+
+function probe(phone) {
+  const out = [];
+  const name = (el) => {
+    const text = (
+      el.getAttribute("aria-label") ||
+      el.textContent.trim().replace(/\s+/g, " ") ||
+      el.getAttribute("placeholder") ||
+      ""
+    ).slice(0, 40);
+    const tag = `${el.localName}${el.id ? `#${el.id}` : typeof el.className === "string" && el.className ? `.${el.className.trim().split(/\s+/)[0]}` : ""}`;
+    return text ? `${tag} “${text}”` : tag;
+  };
+  const seen = (el) => {
+    const r = el.getBoundingClientRect();
+    return (
+      r.width > 1 &&
+      r.height > 1 &&
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      !el.closest("[inert]")
+    );
+  };
+  const all = [...document.querySelectorAll("body *")].filter(seen);
+
+  /* Wider than the screen, which makes a phone zoom out. */
+  const wide = document.documentElement.scrollWidth;
+  const clipped = (el) => {
+    for (
+      let n = el.parentElement;
+      n && n !== document.body;
+      n = n.parentElement
+    )
+      if (getComputedStyle(n).overflowX !== "visible") return true;
+    return false;
+  };
+  if (Math.max(wide, phone ? innerWidth : 0) > screenWidth() + 1) {
+    const who = all
+      .filter(
+        (el) =>
+          el.getBoundingClientRect().right > screenWidth() + 1 && !clipped(el),
+      )
+      .slice(0, 3)
+      .map(name);
+    out.push(
+      `The page is ${Math.max(wide, innerWidth)}px wide on a ${screenWidth()}px screen${who.length ? `: ${who.join(", ")}` : ""}`,
+    );
+  }
+  function screenWidth() {
+    return window.__width;
+  }
+
+  /* Text you can't read. */
+  const pen = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true });
+  pen.canvas.width = pen.canvas.height = 1;
+  const rgba = (color) => {
+    pen.clearRect(0, 0, 1, 1);
+    pen.fillStyle = color;
+    pen.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const light = ([r, g, b]) => {
+    const f = (n) =>
+      (n /= 255) <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const over = (top, under) =>
+    [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const behind = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.backgroundImage !== "none") return null; // look at the picture
+      if (
+        n !== el &&
+        ["absolute", "fixed"].includes(s.position) &&
+        rgba(s.backgroundColor)[3] === 0
+      )
+        return null;
+      const c = rgba(s.backgroundColor);
+      layers.push(c);
+      if (c[3] === 1) break;
+    }
+    return layers
+      .reverse()
+      .reduce((under, c) => over(c, under), [255, 255, 255, 1]);
+  };
+  for (const el of all) {
+    const own = [...el.childNodes].some(
+      (n) => n.nodeType === 3 && n.textContent.trim(),
+    );
+    if (!own || el.closest("svg, [aria-disabled=true], :disabled")) continue;
+    if (
+      el.getBoundingClientRect().width < 4 ||
+      getComputedStyle(el).clipPath !== "none"
+    )
+      continue; // for screen readers
+    const s = getComputedStyle(el);
+    const back = behind(el);
+    if (!back) continue;
+    const text = over(rgba(s.color), back);
+    const [a, b] = [light(text), light(back)].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    const size = parseFloat(s.fontSize);
+    const big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio < (big ? 3 : 4.5) - 0.02)
+      out.push(`Hard to read, ${ratio.toFixed(1)} to 1: ${name(el)}`);
+  }
+
+  /* Text that's cut off. */
+  for (const el of all) {
+    const s = getComputedStyle(el);
+    const own = [...el.childNodes].some(
+      (n) => n.nodeType === 3 && n.textContent.trim(),
+    );
+    if (!own || el.matches("input, textarea, select, .sr-only")) continue;
+    if (
+      el.clientWidth < 4 ||
+      s.textOverflow === "ellipsis" ||
+      s.webkitLineClamp !== "none"
+    )
+      continue;
+    if (/hidden|clip/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1)
+      out.push(`Text is cut off at the side: ${name(el)}`);
+    else if (
+      /hidden|clip/.test(s.overflowY) &&
+      el.scrollHeight > el.clientHeight + 3
+    )
+      out.push(`Text is cut off at the bottom: ${name(el)}`);
+  }
+  for (const img of all.filter((el) => el.localName === "img"))
+    if (img.complete && !img.naturalWidth)
+      out.push(`Picture didn't load: ${name(img)}`);
+
+  /* Things to press. */
+  const press =
+    "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=slider], [role=tab], [role=menuitem], [role=switch]";
+  for (const el of all.filter((n) => n.matches(press))) {
+    const r = el.getBoundingClientRect();
+    const labelled =
+      el.getAttribute("aria-label") ||
+      el.getAttribute("aria-labelledby") ||
+      el.getAttribute("title") ||
+      el.textContent.trim() ||
+      el.labels?.length ||
+      el.querySelector("img[alt]:not([alt=''])") ||
+      (["submit", "button"].includes(el.type) && el.value);
+    if (!labelled) out.push(`No name for screen readers: ${name(el)}`);
+    if (phone) {
+      const inText =
+        el.localName === "a" && getComputedStyle(el).display === "inline";
+      const small = r.height < 36 || r.width < 28;
+      const label = el.closest("label") ?? el.labels?.[0];
+      const l = label?.getBoundingClientRect();
+      const more =
+        getComputedStyle(el, "::after").position === "absolute" ||
+        getComputedStyle(el, "::before").position === "absolute";
+      if (small && !inText && !more && !(l && l.height >= 36))
+        out.push(
+          `Small for a finger, ${Math.round(r.width)}×${Math.round(r.height)}: ${name(el)}`,
+        );
+      if (
+        el.matches(
+          "input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), select, textarea",
+        ) &&
+        parseFloat(getComputedStyle(el).fontSize) < 16
+      )
+        out.push(`An iPhone zooms in on it, text under 16px: ${name(el)}`);
+    }
+  }
+  /* Something lying over a control. */
+  for (const el of all.filter((n) =>
+    n.matches("button, a[href], input, select"),
+  )) {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    if (
+      x < 0 ||
+      y < 0 ||
+      x > innerWidth ||
+      y > innerHeight ||
+      getComputedStyle(el).pointerEvents === "none"
+    )
+      continue;
+    const top = document.elementFromPoint(x, y);
+    if (
+      top &&
+      !el.contains(top) &&
+      !top.contains(el) &&
+      !top.closest("label")?.contains(el) &&
+      !top.closest("dialog, [popover]")
+    )
+      out.push(`${name(el)} is covered by ${name(top)}`);
+  }
+  if (phone && !document.querySelector('meta[name="viewport"]'))
+    out.push(
+      'No <meta name="viewport" content="width=device-width, initial-scale=1">: a phone shows it tiny',
+    );
+  return [...new Set(out)].slice(0, 25);
+}
+
+/** Everything to press or drag, with where it is. */
+function things(kind) {
+  const list = [
+    ...document.querySelectorAll(
+      kind === "press"
+        ? "button, summary, [role=button], [role=tab], [role=switch], a[href^='#']"
+        : "body *",
+    ),
+  ];
+  return list
+    .filter((el) => {
+      if (
+        !el.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }) ||
+        el.closest("[inert]")
+      )
+        return false;
+      if (kind === "press") return true;
+      const s = getComputedStyle(el);
+      const on =
+        /grab|resize|crosshair/.test(s.cursor) || el.matches("[role=slider]");
+      const up =
+        el.parentElement &&
+        /grab|resize|crosshair/.test(getComputedStyle(el.parentElement).cursor);
+      return on && !up;
+    })
+    .map((el) => {
+      el.dataset.look ??= Math.random().toString(36).slice(2);
+      return {
+        id: el.dataset.look,
+        name: (
+          el.getAttribute("aria-label") ||
+          el.textContent.trim().replace(/\s+/g, " ") ||
+          el.className ||
+          el.localName
+        )
+          .toString()
+          .slice(0, 40),
+      };
+    });
+}
+function spot(id) {
+  const el = document.querySelector(`[data-look="${id}"]`);
+  if (!el?.isConnected || !el.checkVisibility({ visibilityProperty: true }))
+    return null;
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  const r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  return top && (el.contains(top) || top.contains(el)) ? { x, y } : null;
+}
+function focused() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const s = getComputedStyle(el);
+  const r = el.getBoundingClientRect();
+  const on = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
+  // Something around it or inside it may show it instead.
+  let near = false;
+  for (let n = el.parentElement, i = 0; n && i < 3; n = n.parentElement, i++) {
+    near ||=
+      n.matches(":focus-within") && getComputedStyle(n).outlineStyle !== "none";
+    near ||= getComputedStyle(n, "::before").outlineStyle !== "none";
+  }
+  const next =
+    el.nextElementSibling &&
+    getComputedStyle(el.nextElementSibling).outlineStyle !== "none";
+  const inside = ["::before", "::after"].some(
+    (p) => getComputedStyle(el, p).outlineStyle !== "none",
+  );
+  el.dataset.tabbed = "";
+  return {
+    name: `${el.localName} “${(el.getAttribute("aria-label") || el.textContent.trim().replace(/\s+/g, " ")).slice(0, 40)}”`,
+    shows: on || near || next || inside || s.boxShadow !== "none",
+    there:
+      r.width > 0 &&
+      r.height > 0 &&
+      el.checkVisibility({ visibilityProperty: true }),
+  };
+}
+
+/* ------------------------------ The visit ------------------------------- */
+
+const views = [
+  ["computer", 1280, 800, false],
+  ["phone", 390, 780, true],
+  ["phone on its side", 780, 390, true],
+];
+async function visit([name, width, height, phone]) {
+  const page = await open(name, width, height, phone);
+  await page.run((w) => (window.__width = w), width);
+  for (const what of (await page.run(probe, phone)) ?? []) say(name, what);
+  await page.picture(`${name.replaceAll(" ", "-")}.png`);
+  if (name === "phone") {
+    await page.run(() =>
+      scrollTo({ top: innerHeight * 0.9, behavior: "instant" }),
+    );
+    await wait(200);
+    if (await page.run(() => scrollY > 100))
+      await page.picture("phone-further-down.png");
+  }
+
+  if (name === "computer") {
+    /* Press everything, twice, and look at what opened. */
+    const list = (await page.run(things, "press")) ?? [];
+    let shots = 0;
+    for (const thing of list.slice(0, 30)) {
+      const at = await page.run(spot, thing.id);
+      if (at === null || at === undefined) continue;
+      page.doing(`pressing “${thing.name}”`);
+      const click = async () => {
+        for (const type of ["mousePressed", "mouseReleased"])
+          await page.cdp("Input.dispatchMouseEvent", {
+            type,
+            ...at,
+            button: "left",
+            clickCount: 1,
+          });
+      };
+      const before = await page.run(
+        () => document.querySelectorAll("dialog[open], :popover-open").length,
+      );
+      await click();
+      await wait(320);
+      const now = await page.run(
+        () => document.querySelectorAll("dialog[open], :popover-open").length,
+      );
+      if (now > before && shots < 3) await page.picture(`open-${++shots}.png`);
+      if (now > before)
+        for (const what of (await page.run(probe, false)) ?? [])
+          say(`after “${thing.name}”`, what);
+      await page.key("Escape", "Escape", 27);
+      await wait(120);
+      await click();
+      await wait(120);
+      await page.key("Escape", "Escape", 27);
+      await wait(200);
+    }
+    /* Drag what looks like it can be dragged. */
+    await page.load();
+    const grabs = (await page.run(things, "drag")) ?? [];
+    for (const [i, thing] of grabs.slice(0, 8).entries()) {
+      const at = await page.run(spot, thing.id);
+      if (!at) continue;
+      page.doing(`dragging “${thing.name}”`);
+      const mouse = (type, dx, dy) =>
+        page.cdp("Input.dispatchMouseEvent", {
+          type,
+          x: at.x + dx,
+          y: at.y + dy,
+          button: "left",
+          buttons: 1,
+          clickCount: 1,
+        });
+      await mouse("mousePressed", 0, 0);
+      for (let k = 1; k <= 8; k++) {
+        await mouse("mouseMoved", k * 9, i % 2 ? 0 : k * 9);
+        await wait(16);
+      }
+      if (i === 0) await page.picture("while-dragging.png");
+      await mouse("mouseReleased", 72, i % 2 ? 0 : 72);
+      await wait(400);
+      await page.run(() => 1);
+      await page.key("Escape", "Escape", 27);
+    }
+    /* Only the keyboard. */
+    await page.load();
+    page.doing("tabbing through it");
+    for (let i = 0; i < 40; i++) {
+      await page.key("Tab", "Tab", 9);
+      const on = await page.run(focused);
+      if (!on) break;
+      if (!on.there)
+        say(name, `Tab goes to something you can't see: ${on.name}`);
+      else if (!on.shows) say(name, `No focus ring: ${on.name}`);
+    }
+  }
+  await page.close();
+}
+
+for (const view of views) {
+  try {
+    await visit(view);
+  } catch (e) {
+    say(view[0], e.message);
+  }
+}
+report();
+quit(0);
+
+function report() {
+  if (found.length) {
+    console.log(`${found.length} to look at:\n`);
+    for (const [where, what] of found) console.log(`- ${where}: ${what}`);
+  } else console.log("Nothing went wrong.");
+  console.log(`\nNow open the pictures and judge them yourself, phone first:`);
+  for (const file of [
+    "phone",
+    "phone-further-down",
+    "computer",
+    "phone-on-its-side",
+    "while-dragging",
+    "open-1",
+    "open-2",
+    "open-3",
+  ])
+    if (saved.has(`${file}.png`)) console.log(join(pictures, `${file}.png`));
+}

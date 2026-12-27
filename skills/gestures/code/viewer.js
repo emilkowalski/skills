@@ -92,21 +92,28 @@ function viewer(grid, { changed = () => {} } = {}) {
 
   let way = null; // which way this swipe goes
   let from = 0;
+  let peak = 0; // the furthest it got
   slides.forEach((slide, i) => {
     zooms[i] = zoom(slide, slide.firstChild, {
       rest: {
         start({ dx, dy }) {
           way = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+          peak = 0;
           from = way === "x" ? x.grab() : down.grab();
         },
         move({ dx, dy }) {
+          const d = way === "x" ? dx : dy;
+          if (Math.abs(d) > Math.abs(peak)) peak = d;
           if (way === "x")
             x.set(rubber(from + dx, -(slides.length - 1) * width(), 0));
           else down.set(rubber(from + dy, 0, Infinity, 60));
         },
         end({ dx, dy, vx, vy, cancelled }) {
           // On the way back means they changed their mind.
-          const back = (d, v) => cancelled || v * d < 0;
+          const back = (d, v) =>
+            cancelled ||
+            d * peak < 0 ||
+            (v * peak < 0 && Math.abs(peak - d) > 12);
           if (way === "x") {
             const far = Math.abs(dx) > width() * 0.4 || Math.abs(vx) > 400;
             // One at a time, however hard it's thrown.
@@ -145,7 +152,15 @@ function viewer(grid, { changed = () => {} } = {}) {
   });
   dialog.addEventListener("keydown", (e) => {
     const big = zooms[at].scale() > 1.01;
-    if (e.key === "ArrowLeft" && !big) show(at - 1);
+    const way = {
+      ArrowLeft: [1, 0],
+      ArrowRight: [-1, 0],
+      ArrowUp: [0, 1],
+      ArrowDown: [0, -1],
+    }[e.key];
+    if (big && way) zooms[at].move(way[0] * 80, way[1] * 80);
+    else if (way && way[1]) return;
+    else if (e.key === "ArrowLeft" && !big) show(at - 1);
     else if (e.key === "ArrowRight" && !big) show(at + 1);
     else if (e.key === "+" || e.key === "=") zooms[at].by(1.5);
     else if (e.key === "-") zooms[at].by(1 / 1.5);

@@ -13,6 +13,8 @@
  *         <li class="board-card" data-name="Fix the header">
  *           <button class="board-grip" type="button">⠿</button> …
  *
+ * - An element with data-count in a column shows how many cards it has. It's kept
+ *   right, also while one is in the air. Don't count them yourself.
  * - A mouse drags the whole card. A finger uses the grip, so the board and the
  *   columns still scroll everywhere else. Cards added later work too.
  * - Keyboard, on the grip: Space picks it up, arrows move it, also to the next
@@ -34,6 +36,17 @@ function board(el, { changed = () => {} } = {}) {
   el.after(status);
   const say = (text) => (status.textContent = text);
 
+  function count() {
+    for (const list of lists()) {
+      const at = list.parentElement.querySelector("[data-count]");
+      const n = [...list.children].filter(
+        (c) =>
+          c.matches(".board-card, .board-gap") && c.style.position !== "fixed",
+      ).length;
+      if (at && at.textContent !== String(n)) at.textContent = n;
+    }
+  }
+
   /** Runs `change`, and slides every card that moved from where it was. */
   function shuffle(change, except) {
     const all = [...el.querySelectorAll(".board-card")].filter(
@@ -41,6 +54,7 @@ function board(el, { changed = () => {} } = {}) {
     );
     const before = all.map((c) => c.getBoundingClientRect());
     change();
+    count();
     all.forEach((c, i) => {
       slides.get(c)?.cancel();
       const now = c.getBoundingClientRect();
@@ -101,10 +115,9 @@ function board(el, { changed = () => {} } = {}) {
     /** Moves the gap to where the card would land. */
     function find() {
       const top = start.top + place.y;
-      const middle = start.left + place.x + size.width / 2;
       const off = (l) => {
         const r = l.getBoundingClientRect();
-        return Math.max(r.left - middle, middle - r.right, 0);
+        return Math.max(r.left - mouse.x, mouse.x - r.right, 0);
       };
       const list = lists().reduce((a, b) => (off(b) < off(a) ? b : a));
       const others = cards(list).filter((c) => c !== card);
@@ -325,7 +338,10 @@ function board(el, { changed = () => {} } = {}) {
     });
   }
 
-  const all = () => el.querySelectorAll(".board-card").forEach(attach);
+  const all = () => {
+    el.querySelectorAll(".board-card").forEach(attach);
+    count();
+  };
   all();
   new MutationObserver(all).observe(el, { childList: true, subtree: true });
 }

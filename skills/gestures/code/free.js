@@ -80,11 +80,12 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
         const r = room(el);
         draw(rubber(x, 0, r.x, 80), rubber(y, 0, r.y, 80));
       },
-      end({ x, y, vx, vy, cancelled }) {
+      end({ x, y, cancelled }) {
         el.removeAttribute("data-lifted");
         const from = place();
-        // It slides on a bit when it's thrown.
-        const to = cancelled ? a : keep(el, x + vx * 0.06, y + vy * 0.06);
+        // It stays where it was let go, also when that was quick. Only from past
+        // an edge it comes back.
+        const to = cancelled ? a : keep(el, x, y);
         b = to;
         a = to;
         glide.set(0);

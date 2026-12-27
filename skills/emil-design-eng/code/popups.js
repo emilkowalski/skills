@@ -35,7 +35,7 @@ function popup(
     if (!on && document.activeElement === document.body)
       trigger.focus({ preventScroll: true });
   });
-  if (!menu) return;
+  if (!menu) return arrows(trigger, panel);
 
   panel.setAttribute("role", "menu");
   const items = () => [
@@ -82,6 +82,58 @@ function popup(
   panel.addEventListener("click", (e) => {
     if (e.target.closest('[role^="menuitem"]')) panel.hidePopover();
   });
+}
+
+/** The arrows go from one button to the next in a popover, like the colors in a
+ *  palette. Also when the focus stayed in a text editor: with a palette open, the
+ *  arrows and Enter aren't for the text. */
+function arrows(trigger, panel) {
+  const ways = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const middle = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const key = (e) => {
+    const on = document.activeElement;
+    const inside = panel.contains(on);
+    const way = ways[e.key];
+    if (!way && (inside || e.key !== "Enter" || on === trigger)) return;
+    if (inside && !on.matches("button, a")) return; // a field or a slider
+    const all = [...panel.querySelectorAll("button:not(:disabled), a[href]")];
+    if (!all.length || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!inside)
+      return (
+        all.find((b) =>
+          b.matches("[aria-pressed=true], [aria-checked=true]"),
+        ) ?? all[0]
+      ).focus();
+    // The closest one that way. Off to the side counts for more.
+    const [x, y] = middle(on);
+    let best = null;
+    let least = Infinity;
+    for (const b of all) {
+      const [bx, by] = middle(b);
+      const ahead = (bx - x) * way[0] + (by - y) * way[1];
+      const aside = Math.abs((bx - x) * way[1]) + Math.abs((by - y) * way[0]);
+      if (ahead > 1 && ahead + aside * 3 < least) {
+        best = b;
+        least = ahead + aside * 3;
+      }
+    }
+    best?.focus();
+  };
+  panel.addEventListener("toggle", (e) =>
+    document[
+      e.newState === "open" ? "addEventListener" : "removeEventListener"
+    ]("keydown", key, true),
+  );
 }
 
 /** Puts a panel under its trigger, or above it when there's no room. */

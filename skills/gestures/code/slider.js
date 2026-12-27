@@ -15,8 +15,17 @@
  * What you write next to it, like a price or "60% restored", belongs in
  * `changed`, so it's right while it's dragged. `done` is for saving.
  *
- * A before/after picture is in slider.css, with its markup:
- *   slider(compare, { values: [50], labels: ["Restored"], format: (n) => `${100 - n}% restored` });
+ * To type the values too, give it the inputs: `fields: [lowInput, highInput]`. It
+ * keeps both in step, and reads "450", "1,200", "€450.00" and "450,50". Use
+ * <input type="text" inputmode="decimal"> with a label.
+ *
+ * `whole: true` lets you drag the part between two handles as well, for a trimmer.
+ * With `gap` it never gets shorter than that.
+ *
+ * `fixed: true` is for a slider where the page doesn't need to scroll, like a hue
+ * strip: it follows a finger that starts in any direction.
+ *
+ * For a before/after picture use `compare`, at the end of this file.
  */
 function slider(
   track,
@@ -27,6 +36,9 @@ function slider(
     values = [50],
     labels = [],
     format = String,
+    fields = [],
+    whole = false,
+    fixed = false,
     changed = () => {},
     done = () => {},
     gap = 0,
@@ -52,6 +64,8 @@ function slider(
         "aria-valuemax",
         i < now.length - 1 ? now[i + 1] - gap : max,
       );
+      if (fields[i] && fields[i] !== document.activeElement)
+        fields[i].value = format(now[i]);
       thumb.setAttribute("aria-valuenow", now[i]);
       thumb.setAttribute("aria-valuetext", format(now[i]));
     });
@@ -94,6 +108,28 @@ function slider(
     });
   });
 
+  // Typed values count when they press Enter or leave the field. Something that
+  // isn't a number puts the old one back.
+  fields.forEach((field, i) => {
+    const read = () => {
+      const n = number(field.value);
+      if (field.value !== format(now[i]) && !Number.isNaN(n)) {
+        set(i, n);
+        done([...now]);
+      }
+      field.value = format(now[i]);
+    };
+    field?.addEventListener("focus", () => field.select());
+    field?.addEventListener("blur", read);
+    field?.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") field.value = format(now[i]);
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      read();
+      field.select();
+    });
+  });
+
   let held = 0;
   let off = 0; // between the finger and the middle of the handle
   const at = (x) => {
@@ -121,6 +157,8 @@ function slider(
     thumbs[held].toggleAttribute("data-pointer", true);
     thumbs[held].focus({ preventScroll: true });
   }
+  let both = null; // where the two were, when the part between them is dragged
+  const inner = (n) => whole && now.length === 2 && n > now[0] && n < now[1];
   let pressed = null;
   let stacked = false; // both handles in one spot when the drag began
   let before = null; // to go back to if it's cancelled
@@ -128,26 +166,45 @@ function slider(
     if (e.button !== 0) return;
     before = [...now];
     pressed = { x: e.clientX, target: e.target };
+    both = null;
     if (e.pointerType === "touch") return; // might be scrolling the page
+    if (inner(at(e.clientX)) && !e.target.closest(".thumb")) return;
     take(e.clientX, e.target);
     pressed = null;
     e.preventDefault(); // keeps the focus, and doesn't select the page
   });
   // A tap, or the end of a press with the mouse.
   track.addEventListener("click", () => {
-    if (pressed) take(pressed.x, pressed.target);
+    // In a trimmer, a click between the handles doesn't move them.
+    if (pressed && !inner(at(pressed.x))) take(pressed.x, pressed.target);
     pressed = null;
     if (before?.some((n, i) => n !== now[i])) done([...now]);
   });
   drag(track, {
     axis: "x",
+    any: () => fixed,
     start() {
-      if (pressed) take(pressed.x, pressed.target);
+      if (pressed && !pressed.target.closest(".thumb") && inner(at(pressed.x)))
+        both = { at: at(pressed.x), low: now[0], high: now[1] };
+      else if (pressed) take(pressed.x, pressed.target);
       pressed = null;
       stacked = now.length > 1 && now[0] === now[1];
       track.toggleAttribute("data-dragging", true);
     },
     move({ event }) {
+      if (both) {
+        const by = Math.max(
+          min - both.low,
+          Math.min(max - both.high, at(event.clientX) - both.at),
+        );
+        const low = snap(both.low + by);
+        const high = snap(low + both.high - both.low);
+        if (low === now[0]) return;
+        now[0] = low;
+        now[1] = high;
+        draw();
+        return changed([...now]);
+      }
       const n = at(event.clientX) - off;
       // The way it's dragged decides which one it is.
       if (stacked && n !== now[0]) held = n > now[0] ? 1 : 0;
@@ -162,12 +219,87 @@ function slider(
       if (!cancelled) done([...now]);
     },
   });
+  if (fixed) track.style.touchAction = "none";
   draw();
   return {
     values: () => [...now],
     set(next) {
       next.forEach((n, i) => (now[i] = snap(n)));
       draw();
+    },
+  };
+}
+
+/** What someone meant by "1,200", "1.200,50", "€ 450.00" or "-100". */
+function number(text) {
+  const n = text.replace(/[^\d.,-]/g, "");
+  if (!/\d/.test(n)) return NaN;
+  // The last mark is the decimal one, unless three digits follow it, or it's
+  // there more than once.
+  const mark = n.match(/[.,](?=\d*$)/)?.[0];
+  const cents =
+    mark && !/[.,]\d{3}$/.test(n) && n.split(mark).length === 2 ? mark : null;
+  const whole = [...n].filter((c) => /[\d-]/.test(c) || c === cents).join("");
+  return Number(whole.replace(",", "."));
+}
+
+/**
+ * A before and an after in one picture, with a line you drag. Needs slider.css.
+ *
+ *   const c = compare(el, { label: "Restoration", changed: (share) => … });
+ *   c.show("before"); c.show("after"); c.show(50);
+ *
+ *   <div class="compare">
+ *     <img class="before" alt="…"> <img class="after" alt="…">   (or two <svg>s)
+ *   </div>
+ *
+ * It adds the line and the two tags. The before is on the left of the line, the
+ * after on the right. `share` is how much of the after you see, 0 to 100.
+ */
+function compare(
+  el,
+  {
+    label = "Before and after",
+    names = ["Before", "After"],
+    start = 50,
+    changed = () => {},
+  } = {},
+) {
+  el.classList.add("track");
+  const add = (className, text = "") => {
+    const part = document.createElement("div");
+    part.className = className;
+    part.textContent = text;
+    el.append(part);
+  };
+  add("tag-before", names[0]);
+  add("tag-after", names[1]);
+  add("thumb");
+  const line = slider(el, {
+    values: [100 - start],
+    labels: [label],
+    format: (n) => `${names[1]} ${100 - n}%`,
+    changed: ([n]) => changed(100 - n),
+  });
+  changed(start);
+  let frame;
+  el.addEventListener("pointerdown", () => cancelAnimationFrame(frame), true);
+  el.addEventListener("keydown", () => cancelAnimationFrame(frame), true);
+  return {
+    show(what) {
+      const to = 100 - ({ before: 0, after: 100 }[what] ?? what);
+      const from = line.values()[0];
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const began = performance.now();
+      cancelAnimationFrame(frame);
+      const step = (now) => {
+        const t = calm ? 1 : Math.min(1, Math.max(0, now - began) / 350);
+        const n = Math.round(from + (to - from) * (1 - (1 - t) ** 3));
+        line.set([n]);
+        changed(100 - n);
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      step(calm ? began : performance.now());
     },
   };
 }

@@ -15,6 +15,14 @@
  *   .line::before { content: ""; position: absolute; inset: 0 -8px; z-index: 1; }  // easy to grab
  *   .line:is(:hover, :focus-visible, [data-dragging]) { background: #2563eb; }
  *
+ * Two columns don't fit on a phone, so there it shows one at a time:
+ *   @media (max-width: 640px) {
+ *     .split { grid-template-columns: minmax(0, 1fr); }
+ *     .line, .split:not([data-open]) > main, .split[data-open] > aside { display: none; }
+ *   }
+ * Picking something in the list sets data-open on .split, and a Back button at
+ * the top of <main>, only shown on phones, takes it off. Move the focus along.
+ *
  * `vertical: true` for panels on top of each other: grid-template-rows and
  * row-resize. Double click or Enter goes back to `size`. `--size` is set on the
  * parent of the line.

@@ -1,0 +1,43 @@
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(320px, calc(100vw - 56px));
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--drawer-bg, #fff);
+  color: inherit;
+  /* So there's no gap beside it when it's pulled too far. */
+  box-shadow: -40px 0 0 var(--drawer-bg, #fff);
+  outline: none;
+}
+.drawer[data-side="right"] {
+  inset: 0 0 0 auto;
+  box-shadow: 40px 0 0 var(--drawer-bg, #fff);
+}
+.drawer::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: var(--shade, 1);
+}
+html:has(.drawer[open]) {
+  overflow: hidden;
+}
+.drawer-edge {
+  position: fixed;
+  z-index: 50;
+  inset: 0 auto 0 0;
+  width: 20px;
+}
+.drawer-edge[data-side="right"] {
+  inset: 0 0 0 auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .drawer-edge {
+    display: none;
+  }
+}

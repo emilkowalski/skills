@@ -1,6 +1,6 @@
 /**
- * A round knob you turn: grab it anywhere and go around, or drag up and down on
- * the spot. Also scroll wheel and keys. Needs drag.js.
+ * A round knob you turn: grab it near its edge and go around, or in the middle
+ * and drag up and down. Also scroll wheel and keys. Needs drag.js.
  *
  *   knob(el, { min: 0, max: 100, value: 40, label: "Volume",
  *     format: (n) => `${n}%`, changed: (n) => … });
@@ -58,6 +58,7 @@ function knob(
   let last; // where the finger was, seen from the middle
   let raw = 0; // not rounded, so slow turns add up
   let before = 0;
+  let upright = false;
   const seen = (e) => {
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left - r.width / 2;
@@ -73,15 +74,17 @@ function knob(
     axis: "both",
     start(e) {
       last = seen(e);
+      // From near the middle an angle means nothing, so that's up and down, all
+      // the way until they let go.
+      upright = last.far < last.size * 0.4;
       raw = before = now;
       el.toggleAttribute("data-dragging", true);
     },
     move({ event }) {
       const p = seen(event);
       let turn;
-      // Close to the middle an angle means nothing, so there it's up and down.
-      if (p.far < p.size * 0.35 || last.far < p.size * 0.35)
-        turn = (last.y - p.y) * 1.5;
+      if (upright) turn = (last.y - p.y) * 1.5;
+      else if (p.far < p.size * 0.15) return;
       else {
         turn = p.angle - last.angle;
         if (turn > 180) turn -= 360;

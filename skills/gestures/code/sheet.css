@@ -25,7 +25,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  height: 28px;
+  height: 36px;
   cursor: grab;
 }
 .sheet-grip::before {

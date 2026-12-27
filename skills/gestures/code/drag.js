@@ -12,6 +12,9 @@
  * `when: ({ dx, dy, target, type }) => boolean` decides, as it starts, if this one is
  * a drag at all: a sheet says no while its content is being scrolled.
  *
+ * `any: (target) => boolean` is for a spot where nothing scrolls, like a handle:
+ * from there it starts in every direction, and still moves along its axis.
+ *
  * What it takes care of:
  * - The page still scrolls the other way, and a tap is still a tap.
  * - It keeps following outside the element, and ignores a second finger.
@@ -20,7 +23,7 @@
  *   mind. For anything that swipes away, that means it stays.
  * - If the browser takes over, or Escape is pressed, `cancelled` is true.
  */
-function drag(el, { axis = "both", start, move, end, when, handle = el }) {
+function drag(el, { axis = "both", start, move, end, when, any, handle = el }) {
   const SLOP = axis === "both" ? 3 : 6; // px before a press becomes a drag
   let id = null;
   let active = false;
@@ -60,7 +63,8 @@ function drag(el, { axis = "both", start, move, end, when, handle = el }) {
       const dy = Math.abs(e.clientY - from.y);
       if (Math.max(dx, dy) < SLOP) return;
       // Going the other way is scrolling or selecting, not this drag.
-      if ((axis === "x" && dy > dx) || (axis === "y" && dx > dy)) return done();
+      const other = (axis === "x" && dy > dx) || (axis === "y" && dx > dy);
+      if (other && !any?.(pressed)) return done();
       const way = {
         dx: e.clientX - from.x,
         dy: e.clientY - from.y,
@@ -149,12 +153,17 @@ function drag(el, { axis = "both", start, move, end, when, handle = el }) {
 
   // Images and links have a drag of their own, which would cancel this one.
   const native = (e) => e.preventDefault();
+  // Something inside that scrolls has a touch-action of its own, and the browser
+  // would take over from there. Not while this is on.
+  const still = (e) => active && e.cancelable && e.preventDefault();
+  handle.addEventListener("touchmove", still, { passive: false });
   handle.addEventListener("pointerdown", down);
   handle.addEventListener("dragstart", native);
   return () => {
     done();
     handle.removeEventListener("pointerdown", down);
     handle.removeEventListener("dragstart", native);
+    handle.removeEventListener("touchmove", still);
   };
 }
 
