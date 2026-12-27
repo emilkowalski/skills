@@ -61,6 +61,7 @@ Start with [code/base.css](code/base.css), before your own CSS, or check that th
 - **Everything you can press does something you can see, all the way.** "Start free trial" opens a dialog that asks for an email, and says what happens next. A filter filters, "Sign out" shows a signed out screen with a way back in. What you don't build isn't on the page: no toast that says it's only a demo, no link to a page that doesn't exist, no `href="#"`.
 - **Everything on the page knows about everything else.** Search finds what they just added, a filter also counts for what they pinned or kept, a number that changes in one place changes in the list and the total too. Go through each pair of features once and ask what one does to the other.
 - **What covers the page goes away again**: with Escape, with a press beside it, and with a button you can see. That includes a sidebar on a phone.
+- **A dialog starts fresh when it opens**: the right title and an empty form for what they pressed, not the thank-you from last time. If it scrolls, the focus is inside the part that scrolls, or Page Down does nothing.
 - **What's shortened in a row is whole somewhere.** A query, an address or a title that ends in "…" is there in full once it's open.
 - **What people make or set is still there after a reload.** Save it in `localStorage`, in a `try`, when there's no server.
 - **Counts read right**: "1 bike matches", "2 bikes match", "No bikes match".
