@@ -39,7 +39,7 @@ Every skill page at [aiforui.dev/skills](https://aiforui.dev/skills) shows when 
 
 ## Updating from an earlier version
 
-Six skills were merged into two others, so `/animate` is now part of `/emil-design-eng`, and `/review-animations` is `/improve-animations review`. The [changelog](https://aiforui.dev/skills/changelog) lists every change. If you installed with `npx skills`, update and remove the old copies:
+Six skills were merged into two others, so `/animate` is now part of `/emil-design-eng`, and `/review-animations` is `/improve-animations review`. If you installed with `npx skills`, update and remove the old copies:
 
 ```bash
 npx skills@latest update
