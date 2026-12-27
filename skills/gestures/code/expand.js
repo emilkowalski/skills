@@ -9,9 +9,12 @@
  * `dialog` is a <dialog>. Its picture is at the top, over the full width, with
  * the same shape as the card's: that's what makes it look like one thing that
  * grows. Nothing gets stretched: it scales evenly, and the text under the
- * picture is uncovered as it gets taller.
+ * picture is uncovered as it gets taller. The width follows the window's height
+ * too, so on a low screen you see the title under the picture, and know there's
+ * more.
  *
- *   dialog.expand { padding: 0; border: 0; overflow: auto; overscroll-behavior: contain; }
+ *   dialog.expand { padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+ *                   width: min(640px, 100vw - 32px, 90dvh); max-height: calc(100dvh - 32px); }
  *   dialog.expand::backdrop { background: rgb(0 0 0 / calc(var(--shade, 0) * 0.5)); }
  */
 function expand(dialog, { fill = () => {} } = {}) {
