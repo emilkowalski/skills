@@ -19,6 +19,7 @@ function reorder(list, { handle, changed = () => {} } = {}) {
   const name = (li) =>
     li.dataset.name ?? li.textContent.trim().replace(/\s+/g, " ");
   const offsets = new WeakMap(); // each row's spring
+  const ready = new WeakSet(); // handles that already work
   const shift = (li) => {
     let s = offsets.get(li);
     if (!s) {
@@ -58,8 +59,8 @@ function reorder(list, { handle, changed = () => {} } = {}) {
 
   function attach(li) {
     const grip = handle ? li.querySelector(handle) : li;
-    if (!grip || grip.dataset.reorder) return;
-    grip.dataset.reorder = "";
+    if (!grip || ready.has(grip)) return;
+    ready.add(grip);
     grip.style.cursor = "grab";
     let first; // where it was, to put it back
     let start = 0; // its top when it was picked up
@@ -76,7 +77,8 @@ function reorder(list, { handle, changed = () => {} } = {}) {
       return document.scrollingElement;
     })();
 
-    /** Puts it under the finger, then swaps it past whoever it's halfway over.
+    /** Puts it under the finger, then swaps it past whoever it covers half of,
+     *  so dropping it right on top of the next one works.
      *  Everything is in window coordinates, so scrolling needs no extra care. */
     const follow = () => {
       const s = shift(li);
@@ -91,11 +93,10 @@ function reorder(list, { handle, changed = () => {} } = {}) {
       const bottom = rest(all.at(-1)) + all.at(-1).offsetHeight - height;
       const top = rubber(start + y, rest(all[0]), bottom, 60);
       s.set(top - home());
-      const mid = top + height / 2;
       const over = (el) => rest(el) + el.offsetHeight / 2;
       let to = at;
-      while (to > 0 && mid < over(all[to - 1])) to--;
-      while (to < all.length - 1 && mid > over(all[to + 1])) to++;
+      while (to > 0 && top < over(all[to - 1])) to--;
+      while (to < all.length - 1 && top + height > over(all[to + 1])) to++;
       if (to === at) return;
       put(li, to, li);
       s.set(top - home());

@@ -6,7 +6,7 @@
  *     axis: "x",                           // "x", "y" or "both"
  *     start: () => x.grab(),               // where it is on screen right now
  *     move: ({ x: next }) => x.set(next),
- *     end: ({ x: at, vx }) => x.to(aim(at, vx, [-400, 0, 400]), vx),
+ *     end: ({ x: at, vx, back }) => x.to(back ? 0 : aim(at, vx, [-400, 0, 400]), vx),
  *   });
  *
  * `when: ({ dx, dy, target, type }) => boolean` decides, as it starts, if this one is
@@ -16,6 +16,8 @@
  * - The page still scrolls the other way, and a tap is still a tap.
  * - It keeps following outside the element, and ignores a second finger.
  * - Speed is the last moment's, in px/s. Zero if the finger rested first.
+ * - `back` is true if it was on its way back when they let go: they changed their
+ *   mind. For anything that swipes away, that means it stays.
  * - If the browser takes over, or Escape is pressed, `cancelled` is true.
  */
 function drag(el, { axis = "both", start, move, end, when, handle = el }) {
@@ -75,6 +77,7 @@ function drag(el, { axis = "both", start, move, end, when, handle = el }) {
       base = { x: 0, y: 0, ...start?.(e) };
       handle.setPointerCapture(id);
       document.documentElement.style.userSelect = "none";
+      getSelection()?.removeAllRanges(); // a mouse may have started one
     }
     trail.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
     move(place(e));
@@ -99,6 +102,18 @@ function drag(el, { axis = "both", start, move, end, when, handle = el }) {
       ? { clientX: last.x, clientY: last.y }
       : { clientX: e.clientX, clientY: e.clientY };
     const { vx, vy } = cancelled ? { vx: 0, vy: 0 } : speed(trail, e.timeStamp);
+    const k =
+      axis === "y" ||
+      (axis === "both" && Math.abs(last.y - from.y) > Math.abs(last.x - from.x))
+        ? "y"
+        : "x";
+    const v = k === "x" ? vx : vy;
+    // The furthest it got, on either side.
+    const peak = trail.reduce(
+      (far, p) =>
+        Math.abs(p[k] - from[k]) > Math.abs(far) ? p[k] - from[k] : far,
+      0,
+    );
     // The click that follows a drag isn't a click on what's underneath.
     const swallow = (c) => {
       c.stopPropagation();
@@ -110,6 +125,11 @@ function drag(el, { axis = "both", start, move, end, when, handle = el }) {
       ...place(point),
       vx: axis === "y" ? 0 : vx,
       vy: axis === "x" ? 0 : vy,
+      // More than a finger's wobble as it lifts.
+      back:
+        Math.abs(v) > 100 &&
+        Math.sign(v) === -Math.sign(peak) &&
+        Math.abs(peak - (last[k] - from[k])) > 12,
       cancelled,
       event: e,
     });
@@ -156,6 +176,8 @@ function speed(trail, now) {
       if (step) sign = Math.sign(step);
       first = trail[i];
     }
+    // A finger wobbles as it lifts. A few pixels aren't a flick.
+    if (Math.abs(last[k] - first[k]) < 10) return 0;
     const time = last.t - first.t;
     return time ? ((last[k] - first[k]) / time) * 1000 : 0;
   };

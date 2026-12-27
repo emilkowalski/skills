@@ -1,0 +1,106 @@
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden; /* a row on its way out doesn't make the page wider */
+  outline: none;
+}
+.rows > li {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.rows > li[data-closed] {
+  grid-template-rows: 0fr;
+}
+.rows > li[hidden] {
+  display: none;
+}
+.row-clip {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.row-front {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--row-bg, #fff);
+  border-bottom: 1px solid var(--row-line, rgb(0 0 0 / 0.08));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.row-front > :not(.row-actions) {
+  min-width: 0;
+}
+.row-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  color: #fff;
+  font-size: 14px;
+  visibility: hidden;
+}
+.row-back[data-side="left"] {
+  justify-content: flex-end;
+}
+.row-back span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: var(--show, 0);
+  transition: scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Letting go now does it. */
+.row-back[data-enough] span {
+  scale: 1.12;
+}
+.row-back svg,
+.row-actions svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.row-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+.row-actions button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row-actions button {
+    min-width: 36px;
+    height: 36px;
+    opacity: 0;
+  }
+  li:hover > .row-clip .row-actions button,
+  li:focus-within > .row-clip .row-actions button {
+    opacity: 1;
+  }
+  .row-actions button:hover {
+    background: rgb(127 127 127 / 0.16);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rows > li,
+  .row-back span {
+    transition: none;
+  }
+}

@@ -1,7 +1,8 @@
 /**
  * Toasts that stack, like Sonner's: the newest in front, the others peeking out
  * behind it. Point at them or focus one and they spread out and wait. Swipe one
- * down or to the side to get rid of it. Needs drag.js, spring.js and toasts.css.
+ * down or to the side to get rid of it, or use its close button or Escape.
+ * Needs drag.js, spring.js and toasts.css.
  *
  *   toast("Deploy finished");
  *   toast("Message archived", { action: { label: "Undo", run: restore } });
@@ -42,6 +43,15 @@ const toasts = (() => {
     list.addEventListener("pointerleave", () => setTimeout(spread(false)));
     list.addEventListener("focusin", spread(true));
     list.addEventListener("focusout", () => setTimeout(spread(false)));
+    list.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      (items.find((t) => t.el.contains(e.target)) ?? items[0])?.close();
+    });
+    // On a phone nothing is left by moving away, so a tap elsewhere closes it.
+    document.addEventListener("pointerdown", (e) => {
+      if (list.contains(e.target)) return;
+      if (list.contains(document.activeElement)) document.activeElement.blur();
+    });
     // A hidden tab doesn't count: nobody saw it.
     document.addEventListener("visibilitychange", () =>
       items.forEach((t) => (document.hidden || open ? t.pause() : t.resume())),
@@ -54,10 +64,15 @@ const toasts = (() => {
   function layout() {
     let y = 0;
     const front = items[0]?.el.offsetHeight ?? 0;
+    // Spread out it takes up to half the window. The rest waits its turn.
+    let room = innerHeight / 2;
+    let more = true;
     items.forEach((t, i) => {
       const s = t.el.style;
-      const shown = i < VISIBLE || open;
-      s.setProperty("--y", `${open ? -y : -i * PEEK}px`);
+      room -= t.height + GAP;
+      if (room < 0 && i > 0) more = false;
+      const shown = open ? more : i < VISIBLE;
+      s.setProperty("--y", `${open ? -y : -Math.min(i, VISIBLE) * PEEK}px`);
       s.setProperty("--scale", open ? 1 : 1 - i * 0.05);
       s.setProperty(
         "--height",
@@ -67,7 +82,7 @@ const toasts = (() => {
       t.el.toggleAttribute("data-behind", !open && i > 0);
       t.el.toggleAttribute("data-hidden", !shown);
       t.el.inert = !shown || (!open && i > 0);
-      y += t.height + GAP;
+      if (shown) y += t.height + GAP;
     });
     // One area to point at, so it doesn't close in the gaps between them.
     list.style.height = `${open ? y - GAP : front}px`;
@@ -92,6 +107,14 @@ const toasts = (() => {
       };
       body.append(button);
     }
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "toast-close";
+    x.setAttribute("aria-label", "Dismiss");
+    x.innerHTML =
+      '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+    x.onclick = () => t.close();
+    body.append(x);
     el.append(body);
 
     let timer;
@@ -126,7 +149,13 @@ const toasts = (() => {
         t.pause();
         const inside = el.contains(document.activeElement);
         items = items.filter((o) => o !== t);
-        if (inside) list.focus({ preventScroll: true });
+        if (inside) {
+          const other = items[0]?.el;
+          if (other) other.inert = false;
+          (other?.querySelector("button") ?? list).focus({
+            preventScroll: true,
+          });
+        }
         el.toggleAttribute("data-leaving", true);
         el.inert = true;
         layout();
@@ -168,15 +197,16 @@ const toasts = (() => {
         const side = Math.abs(dx) > Math.abs(dy);
         at(side ? x : 0, side ? 0 : rubber(y, 0, Infinity, 60));
       },
-      end({ x, y, vx, vy, cancelled }) {
+      end({ vx, vy, back: returning, cancelled }) {
         el.removeAttribute("data-dragging");
         const side = Math.abs(place.x) > Math.abs(place.y);
         const far = innerWidth;
-        const to = cancelled
-          ? 0
-          : side
-            ? aim(place.x, vx, [-far / 3, 0, far / 3])
-            : aim(place.y, vy, [0, 90]);
+        const to =
+          cancelled || returning
+            ? 0
+            : side
+              ? aim(place.x, vx, [-far / 3, 0, far / 3])
+              : aim(place.y, vy, [0, 90]);
         if (to) {
           el.style.setProperty(
             "--drag-x",

@@ -1,53 +1,78 @@
 /**
  * Press and hold to do something you can't take back. Works with a finger, a
- * mouse, Space and Enter. Sliding off or letting go early cancels.
+ * mouse, Space and Enter. Letting go, sliding off, Escape or leaving the button
+ * cancels. Needs hold.css.
  *
+ *   <button class="hold" type="button">Hold to delete</button>
  *   hold(button, { time: 1500, run: deleteWorkspace });
  *
+ * It makes the fill itself, with a copy of your label in the light color, so
+ * the text is readable on both sides of the edge. Don't add one, and set the
+ * colors with --hold-bg, --hold-text, --hold-fill and --hold-fill-text. Leave
+ * the label as it is while it's held: the fill already says what's happening.
+ *
  * The button gets data-holding while it's pressed and data-done after. A timer
- * decides, never the end of an animation: pressing again while the fill runs
- * back makes that animation shorter, and it would fire early.
- *
- *   .hold { position: relative; touch-action: manipulation; user-select: none;
- *           -webkit-user-select: none; -webkit-touch-callout: none; }
- *   .hold .fill { position: absolute; inset: 0; clip-path: inset(0 100% 0 0);
- *                 transition: clip-path 200ms ease-out; }              // back: quick
- *   .hold[data-holding] .fill { clip-path: inset(0);
- *                 transition: clip-path var(--hold-time) linear; }     // steady: it shows time
- *
- * Put a copy of the label inside .fill, aria-hidden and in the light color, so
- * the text stays readable on both sides of the edge.
+ * decides, never the end of an animation.
  */
-function hold(button, { time = 1500, run, hint = "Hold to confirm" }) {
-  button.style.setProperty("--hold-time", `${time}ms`);
+function hold(button, { time = 1500, run, hint = "Press and hold" }) {
+  const label = document.createElement("span");
+  label.className = "hold-label";
+  label.append(...button.childNodes);
+  const fill = document.createElement("span");
+  fill.className = "hold-fill";
+  fill.setAttribute("aria-hidden", "true");
+  fill.append(label.cloneNode(true));
+  button.append(label, fill);
   if (!button.getAttribute("aria-description"))
     button.setAttribute("aria-description", hint);
-  let timer = 0;
+
   let pointer = null;
+  let holding = false;
+  let share = 0; // how full it is
+  let from = 0;
+  let frame = 0;
+
+  // Drawn from the clock, so what you see is always the time that's left. That
+  // also counts for people who asked for less motion: it isn't decoration.
+  const draw = () =>
+    (fill.style.clipPath = `inset(0 ${100 - share * 100}% 0 0)`);
+  draw();
 
   function press() {
-    if (timer || button.disabled) return;
-    // Always from empty, so the fill shows the time that's really left.
-    const fill = button.querySelector(".fill");
-    if (fill) {
-      fill.style.transition = "none";
-      fill.style.clipPath = "inset(0 100% 0 0)";
-      fill.offsetWidth; // makes the browser take that in first
-      fill.style.transition = fill.style.clipPath = "";
-    }
+    if (holding || button.disabled || button.hasAttribute("data-done")) return;
+    holding = true;
     button.toggleAttribute("data-holding", true);
-    timer = setTimeout(() => {
-      cancel();
+    share = 0;
+    from = performance.now();
+    cancelAnimationFrame(frame);
+    const step = (now) => {
+      share = Math.max(0, Math.min(1, (now - from) / time));
+      draw();
+      if (share < 1) return void (frame = requestAnimationFrame(step));
+      holding = false;
+      button.removeAttribute("data-holding");
       button.toggleAttribute("data-done", true);
       navigator.vibrate?.(10);
       run();
-    }, time);
+    };
+    frame = requestAnimationFrame(step);
   }
+
   function cancel() {
-    clearTimeout(timer);
-    timer = 0;
     pointer = null;
+    if (!holding) return;
+    holding = false;
     button.removeAttribute("data-holding");
+    cancelAnimationFrame(frame);
+    // Back quickly, from where it was.
+    let before = performance.now();
+    const step = (now) => {
+      share = Math.max(0, share - (now - before) / 200);
+      before = now;
+      draw();
+      if (share) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
   }
 
   button.addEventListener("pointerdown", (e) => {
@@ -71,8 +96,8 @@ function hold(button, { time = 1500, run, hint = "Hold to confirm" }) {
   });
   for (const type of ["pointerup", "pointercancel", "pointerleave"])
     button.addEventListener(type, (e) => e.pointerId === pointer && cancel());
+  addEventListener("keydown", (e) => e.key === "Escape" && cancel());
   button.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") cancel();
     if (e.key !== " " && e.key !== "Enter") return;
     e.preventDefault();
     if (!e.repeat) press();
@@ -82,5 +107,14 @@ function hold(button, { time = 1500, run, hint = "Hold to confirm" }) {
     (e) => (e.key === " " || e.key === "Enter") && cancel(),
   );
   button.addEventListener("blur", cancel);
+  addEventListener("blur", cancel); // switched to another window
   button.addEventListener("contextmenu", (e) => e.preventDefault());
+  return {
+    /** Makes it usable again, for a button that stays. */
+    reset() {
+      button.removeAttribute("data-done");
+      share = 0;
+      draw();
+    },
+  };
 }

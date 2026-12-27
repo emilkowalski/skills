@@ -40,12 +40,18 @@
     transform: translateY(100%);
   }
 }
+.toast-body > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .toast-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
+  min-height: 52px;
+  padding: 10px 16px;
   font-size: 14px;
   line-height: 20px;
   transition: opacity 200ms ease;
@@ -78,6 +84,26 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+/* Dismiss: quiet, and always there for people who don't swipe. */
+.toast .toast-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  margin: 0 -8px 0 -4px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+}
+.toast .toast-close:focus-visible {
+  opacity: 1;
+  outline: 2px solid currentColor;
+}
+@media (hover: hover) {
+  .toast .toast-close:hover {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast {

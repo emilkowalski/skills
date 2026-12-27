@@ -6,7 +6,7 @@
  * `list` is the element that scrolls, or document.documentElement. The spinner
  * is made for you, with class="pull", and turns with the finger. It also has
  * data-ready once letting go will refresh, and data-busy while it does. Always
- * keep a normal refresh button too: a mouse and a keyboard can't pull.
+ * keep a normal refresh button too, that calls the `refresh()` this returns.
  */
 function pull(list, { refresh, reach = 72 } = {}) {
   const page = list === document.documentElement;
@@ -46,6 +46,8 @@ function pull(list, { refresh, reach = 72 } = {}) {
     busy = true;
     spinner.toggleAttribute("data-busy", true);
     status.textContent = "Refreshing";
+    // From a button, further down: go to where it shows.
+    if (list.scrollTop > 0) list.scrollTo({ top: 0, behavior: "instant" });
     y.to(reach * 0.8, velocity);
     try {
       // Long enough to see that something happened.
@@ -62,8 +64,7 @@ function pull(list, { refresh, reach = 72 } = {}) {
 
   drag(list, {
     axis: "y",
-    when: ({ dy, type }) =>
-      dy > 0 && list.scrollTop <= 0 && !busy && type !== "mouse",
+    when: ({ dy }) => dy > 0 && list.scrollTop <= 0 && !busy,
     start: () => ({ y: y.grab() }),
     // It gets heavier the further you pull.
     move: ({ y: n }) => y.set(rubber(n, 0, 0, 260)),

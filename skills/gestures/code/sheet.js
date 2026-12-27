@@ -72,6 +72,14 @@ function sheet(
   scroller.addEventListener("scroll", settle, { passive: true });
 
   async function go(to, velocity) {
+    // Lower down it shows its start again, with the title.
+    if (isOpen && to - top() > 1 && scroller.scrollTop > 0)
+      scroller.scrollTo({
+        top: 0,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
     const arrived = await y.to(to, velocity);
     if (arrived) settle();
     return arrived;

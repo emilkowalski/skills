@@ -13,6 +13,13 @@
  *   .fill  { position: absolute; left: var(--a); right: calc(100% - var(--b)) }
  *   .after { clip-path: inset(0 0 0 var(--b)) }      // a before/after picture
  *
+ * And --n, the last handle from 0 to 100 without a unit. For a before/after
+ * picture, use it to take each label away before the line gets to it:
+ *   .label-before { opacity: calc((var(--n) - 18) / 8) }
+ *   .label-after  { opacity: calc((82 - var(--n)) / 8) }
+ * What you write next to it, like a price or "60% restored", belongs in
+ * `changed`, so it's right while it's dragged. `done` is for saving.
+ *
  * Make the thumbs at least 24px and the track's own box 44px high, so a finger
  * can hit them. For a single plain value, <input type="range"> is simpler.
  */
@@ -42,6 +49,7 @@ function slider(
     const [a, b] = now.length === 1 ? [min, now[0]] : now;
     track.style.setProperty("--a", `${share(a) * 100}%`);
     track.style.setProperty("--b", `${share(b) * 100}%`);
+    track.style.setProperty("--n", share(b) * 100);
     thumbs.forEach((thumb, i) => {
       thumb.setAttribute("aria-valuemin", i ? now[i - 1] + gap : min);
       thumb.setAttribute(
