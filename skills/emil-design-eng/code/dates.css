@@ -78,11 +78,54 @@
   font-size: 11px;
   line-height: 13px;
   opacity: 0.75;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* No room for a word: the line through it says enough. */
+@media (max-width: 359px) {
+  .dates-days button[data-off] small {
+    display: none;
+  }
 }
 .dates-days button[data-off] {
   opacity: 0.38;
   text-decoration: line-through;
   cursor: default;
+}
+/* Past a night that's taken: not for this stay. */
+.dates-days button[data-far] {
+  opacity: 0.45;
+}
+.dates-why {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+.dates-why button {
+  display: block;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 500;
+}
+.dates-why button[hidden] {
+  display: none;
 }
 /* The day itself, and the band that joins them. */
 .dates-days button::before,

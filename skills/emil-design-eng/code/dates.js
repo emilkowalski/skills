@@ -16,7 +16,8 @@
  * - Two months next to each other when there's room (`months`), one on a phone.
  * - The first click is the start, the second the end, and the days in between show
  *   while you point. A click before the start begins again. A mouse can drag too.
- * - A stay never runs over a night that's off, but can end on that day.
+ * - A stay never runs over a night that's off, but can end on that day. A day after it
+ *   says which night is in the way, and offers to start there instead.
  * - Keys: arrows, Home and End for the week, Page Up and Down for the month, Enter.
  *
  * Next to it, write the dates and the total from `changed`, and what's still missing:
@@ -70,6 +71,52 @@ function dates(
     `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   el.innerHTML = `<button type="button" class="dates-back" aria-label="Previous month">${arrow("m12 5-5 5 5 5")}</button><button type="button" class="dates-on" aria-label="Next month">${arrow("m8 5 5 5-5 5")}</button><div class="dates-months"></div><div class="dates-status" role="status"></div>`;
   const [back, on, box, status] = el.children;
+
+  /* Why it can't end on that day, right above it. */
+  const why = document.createElement("div");
+  why.className = "dates-why";
+  why.popover = "manual";
+  why.setAttribute("role", "status");
+  why.innerHTML = '<span></span><button type="button"></button>';
+  el.append(why);
+  const short = words({ month: "short", day: "numeric" });
+  const hush = () => why.matches(":popover-open") && why.hidePopover();
+  function explain(d, stop) {
+    const what = nights ? "is taken" : "isn’t free";
+    why.firstChild.textContent = `${short(stop)} ${what}, so it can’t go on to ${short(d)}.`;
+    const again = why.lastChild;
+    again.hidden = off(d);
+    again.textContent = `Start on ${short(d)}`;
+    again.onclick = () => {
+      hush();
+      start = null;
+      pick(d);
+      cells.get(+d)?.focus({ preventScroll: true });
+    };
+    why.showPopover();
+    const r = cells.get(+d).getBoundingClientRect();
+    const w = why.offsetWidth;
+    const h = why.offsetHeight;
+    const above = r.top - h - 6;
+    why.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+    why.style.top = `${above < 8 ? r.bottom + 6 : above}px`;
+  }
+  addEventListener(
+    "pointerdown",
+    (e) => !why.contains(e.target) && hush(),
+    true,
+  );
+  addEventListener("scroll", hush, true);
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Escape" || !why.matches(":popover-open")) return;
+      e.stopPropagation();
+      e.preventDefault();
+      hush();
+    },
+    true,
+  );
 
   const picking = () => range && start && !end;
   /** The last day a stay from `start` can end on: the first night that's gone. */
@@ -146,6 +193,7 @@ function dates(
       b.setAttribute("aria-disabled", !ok);
       b.tabIndex = time === +at ? 0 : -1;
       b.toggleAttribute("data-off", !ok);
+      b.toggleAttribute("data-far", ok && !!stop && d > stop);
       b.toggleAttribute("data-start", !!start && time === +start);
       b.toggleAttribute("data-end", !!until && time === +until);
       b.toggleAttribute("data-in", !!until && d > start && d < until);
@@ -172,6 +220,8 @@ function dates(
   }
   function pick(d) {
     const stop = picking() ? limit() : null;
+    if (stop && d > stop && d >= min && !(max && d > max))
+      return explain(d, stop);
     if (!free(d, stop)) return;
     at = d;
     if (!range) start = d;

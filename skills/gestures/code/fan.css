@@ -13,7 +13,9 @@
   width: 72px;
   height: 240px;
   min-height: 0;
-  padding: 10px 28px 10px 8px; /* the next one lies over the right */
+  /* The next one lies over the right, so the name runs down the left. */
+  padding: 12px 0 0 7px;
+  writing-mode: vertical-rl;
   border: 0;
   border-radius: 10px;
   background: var(--c, #ddd);
@@ -21,7 +23,10 @@
   font-size: 12px;
   line-height: 16px;
   text-align: left;
+  white-space: nowrap;
   display: flex;
+  flex-direction: column; /* sideways, in vertical text */
+  justify-content: flex-end;
   align-items: flex-start;
   /* All around the same pin, near the bottom. */
   transform-origin: 50% calc(100% - 16px);

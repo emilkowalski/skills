@@ -11,12 +11,13 @@
  * colors with --hold-bg, --hold-text, --hold-fill and --hold-fill-text. Leave
  * the label as it is while it's held: the fill already says what's happening.
  * The label says to hold: "Hold to delete", not "Delete". A quick tap shows
- * `hint` above the button for a moment.
+ * `hint` above the button for a moment. Give it `done: "Deleted"` if the button stays:
+ * that's what it says from then on, right where they're looking.
  *
  * The button gets data-holding while it's pressed and data-done after. A timer
  * decides, never the end of an animation.
  */
-function hold(button, { time = 1500, run, hint = "Press and hold" }) {
+function hold(button, { time = 1500, run, hint = "Press and hold", done }) {
   const label = document.createElement("span");
   label.className = "hold-label";
   label.append(...button.childNodes);
@@ -52,6 +53,7 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
   };
   addEventListener("scroll", hush, true);
 
+  let first = null; // the label from before
   let pointer = null;
   let holding = false;
   let share = 0; // how full it is
@@ -101,6 +103,12 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
       button.toggleAttribute("data-done", true);
       navigator.vibrate?.(10);
       release();
+      if (done) {
+        first ??= [...label.childNodes];
+        label.textContent = fill.firstChild.textContent = done;
+        // "Press and hold" isn't true any more either.
+        button.setAttribute("aria-disabled", "true");
+      }
       run();
     };
     frame = requestAnimationFrame(step);
@@ -165,6 +173,11 @@ function hold(button, { time = 1500, run, hint = "Press and hold" }) {
     /** Makes it usable again, for a button that stays. */
     reset() {
       button.removeAttribute("data-done");
+      button.removeAttribute("aria-disabled");
+      if (first) {
+        label.replaceChildren(...first);
+        fill.replaceChildren(label.cloneNode(true));
+      }
       share = 0;
       draw();
     },

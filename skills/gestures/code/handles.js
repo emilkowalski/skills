@@ -85,6 +85,25 @@ function handles(
       rotate: `${p.turn}deg`,
     });
     layer.style.setProperty("--back", `${-p.turn}deg`);
+    // The turn handle sits on the other side when its own is off the screen.
+    if (!layer.hasAttribute("data-turning")) {
+      const m = middle();
+      const far = layer.offsetHeight / 2 + 26;
+      const way = ((p.turn + 90) * Math.PI) / 180;
+      const { clientWidth, clientHeight } = document.documentElement;
+      const out = (side) => {
+        const x = m.x + Math.cos(way) * far * side;
+        const y = m.y + Math.sin(way) * far * side;
+        return Math.max(
+          14 - x,
+          x - clientWidth + 14,
+          14 - y,
+          y - Math.max(clientHeight, innerHeight) + 14,
+          0,
+        );
+      };
+      layer.toggleAttribute("data-flip", out(1) > 0 && out(-1) < out(1));
+    }
     says.textContent = `${Math.round(p.turn)}°`;
     turn.setAttribute("aria-valuenow", Math.round(p.turn));
     turn.setAttribute("aria-valuetext", `${Math.round(p.turn)} degrees`);
@@ -230,7 +249,7 @@ function handles(
       end({ cancelled }) {
         layer.removeAttribute("data-turning");
         layer.removeAttribute("data-sizing");
-        if (cancelled) put(picked, before);
+        put(picked, cancelled ? before : {});
         tell(picked);
       },
     });

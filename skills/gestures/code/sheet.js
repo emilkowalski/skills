@@ -50,6 +50,16 @@ function sheet(
   };
   const spots = () => stops.map((s) => full() - tall(s));
   const top = () => Math.min(...spots());
+  /** What comes after `.peek` shows as it goes up, so no half line sticks out. */
+  const peek = stops.find((s) => typeof s === "string" && s !== "auto");
+  function hide(n) {
+    if (!peek) return;
+    const low = full() - tall(peek);
+    if (low <= top() + 1) return;
+    const share = Math.max(0, Math.min(1, (low - n) / 48));
+    let part = el.querySelector(peek);
+    while ((part = part.nextElementSibling)) part.style.opacity = share;
+  }
 
   el.style.visibility = "hidden";
   el.inert = true;
@@ -59,6 +69,7 @@ function sheet(
       el.style.transform = `translateY(${n}px)`;
       const share = Math.max(0, Math.min(1, 1 - n / full()));
       if (shade) shade.style.opacity = share;
+      hide(n);
       moved(share);
     },
     { duration: 0.4 },
@@ -167,6 +178,13 @@ function sheet(
   addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isOpen && closable && !e.defaultPrevented)
       close();
+  });
+  // Tab got to something that's still below the window: up it comes.
+  scroller.addEventListener("focusin", (e) => {
+    if (!isOpen || e.target.getBoundingClientRect().bottom <= innerHeight)
+      return;
+    const highest = spots().indexOf(top());
+    if (at !== highest) open(highest);
   });
   // The grip is a button for people who can't drag.
   if (grip) {

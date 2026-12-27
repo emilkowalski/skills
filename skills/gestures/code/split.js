@@ -5,6 +5,7 @@
  *   split(line, {
  *     size: 280, min: 180, max: 480,       // px, of the panel before the line
  *     collapse: true,                      // pulled well under min, it closes
+ *     rest: 280,                           // what the other panel always keeps
  *     changed: (px) => localStorage.setItem("sidebar", px),   // 0 when it's closed
  *   });
  *
@@ -15,7 +16,15 @@
  *   .line::before { content: ""; position: absolute; inset: 0 -8px; z-index: 1; }  // easy to grab
  *   .line:is(:hover, :focus-visible, [data-dragging]) { background: #2563eb; }
  *
- * Two columns don't fit on a phone, so there it shows one at a time:
+ * Two columns don't fit on a phone. Two things people look at together, like a text and
+ * its preview, go on top of each other there, and the line still works:
+ *   split(line, { …, vertical: "(max-width: 640px)" })
+ *   @media (max-width: 640px) {
+ *     .split { height: 80dvh; grid-template: var(--size) auto minmax(0, 1fr) / minmax(0, 1fr); }
+ *     .split > * { overflow: auto; }   .line { width: auto; height: 1px; cursor: row-resize; overflow: visible; }
+ *     .line::before { inset: -14px 0; }
+ *   }
+ * A list and what's picked in it show one at a time instead:
  *   @media (max-width: 640px) {
  *     .split { grid-template-columns: minmax(0, 1fr); }
  *     .line, .split:not([data-open]) > main, .split[data-open] > aside { display: none; }
@@ -23,8 +32,7 @@
  * Picking something in the list sets data-open on .split, and a Back button at
  * the top of <main>, only shown on phones, takes it off. Move the focus along.
  *
- * `vertical: true` for panels on top of each other: grid-template-rows and
- * row-resize. Double click or Enter goes back to `size`. `--size` is set on the
+ * `vertical: true` for panels that are always on top of each other. Double click or Enter goes back to `size`. `--size` is set on the
  * parent of the line.
  */
 function split(
@@ -36,28 +44,37 @@ function split(
     start = size,
     vertical = false,
     collapse = false,
+    rest = 240,
     label = "Resize",
     changed = () => {},
   },
 ) {
   const box = line.parentElement;
-  const k = vertical ? "y" : "x";
-  // It never takes the whole window, however big max is.
+  const query = typeof vertical === "string" ? matchMedia(vertical) : null;
+  const up = () => (query ? query.matches : vertical);
+  const all = () => (up() ? box.offsetHeight : box.offsetWidth);
+  const low = () => Math.min(min, up() ? 120 : min);
+  // The other one stays usable too, however big max is.
   const top = () =>
     Math.max(
-      min,
-      Math.min(max, (vertical ? box.offsetHeight : box.offsetWidth) - 120),
+      low(),
+      Math.min(
+        up() ? Infinity : max,
+        all() - Math.min(up() ? 120 : rest, all() * 0.45),
+      ),
     );
+  const usual = () => (query?.matches ? all() / 2 : size);
   let now = start;
   const set = (n) => {
     now =
-      collapse && n < min / 2
+      collapse && n < low() / 2
         ? 0
-        : Math.round(Math.max(min, Math.min(top(), n)));
+        : Math.round(Math.max(low(), Math.min(top(), n)));
     box.style.setProperty("--size", `${now}px`);
     box.toggleAttribute("data-collapsed", now === 0);
+    line.setAttribute("aria-orientation", up() ? "horizontal" : "vertical");
     line.setAttribute("aria-valuenow", now);
-    line.setAttribute("aria-valuemin", collapse ? 0 : min);
+    line.setAttribute("aria-valuemin", collapse ? 0 : low());
     line.setAttribute("aria-valuemax", Math.round(top()));
     line.setAttribute("aria-valuetext", now ? `${now} pixels` : "Closed");
   };
@@ -67,22 +84,21 @@ function split(
   };
   line.tabIndex = 0;
   line.setAttribute("role", "separator");
-  line.setAttribute("aria-orientation", vertical ? "horizontal" : "vertical");
   if (!line.hasAttribute("aria-label")) line.setAttribute("aria-label", label);
 
   let before = 0;
   drag(line, {
-    axis: k,
+    axis: "both",
     start() {
       before = now;
       line.toggleAttribute("data-dragging", true);
       // The cursor stays right when it's ahead of the line.
-      document.documentElement.style.cursor = vertical
+      document.documentElement.style.cursor = up()
         ? "row-resize"
         : "col-resize";
-      return { [k]: now };
+      return { x: now, y: now };
     },
-    move: (p) => set(p[k]),
+    move: (p) => set(up() ? p.y : p.x),
     end({ cancelled }) {
       line.removeAttribute("data-dragging");
       document.documentElement.style.cursor = "";
@@ -90,23 +106,25 @@ function split(
     },
   });
   line.style.touchAction = "none";
-  line.addEventListener("dblclick", () => save(size));
+  line.addEventListener("dblclick", () => save(usual()));
   line.addEventListener("keydown", (e) => {
-    const less = vertical ? "ArrowUp" : "ArrowLeft";
-    const more = vertical ? "ArrowDown" : "ArrowRight";
+    const less = up() ? "ArrowUp" : "ArrowLeft";
+    const more = up() ? "ArrowDown" : "ArrowRight";
     const step = e.shiftKey ? 64 : 16;
     const to = {
-      [less]: collapse && now === min ? 0 : now - step,
-      [more]: now ? now + step : min,
-      Home: min,
+      [less]: collapse && now === low() ? 0 : now - step,
+      [more]: now ? now + step : low(),
+      Home: low(),
       End: top(),
-      Enter: size,
+      Enter: usual(),
     }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     save(to);
   });
   addEventListener("resize", () => now && set(now));
-  set(start);
-  return { set: save, toggle: () => save(now ? 0 : size), size: () => now };
+  // Turned around, half of it is a good start.
+  query?.addEventListener("change", () => set(usual()));
+  set(query?.matches ? usual() : start);
+  return { set: save, toggle: () => save(now ? 0 : usual()), size: () => now };
 }

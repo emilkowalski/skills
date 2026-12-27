@@ -5,6 +5,7 @@
  *
  *   const z = zoom(frame, picture, { max: 4, changed: ({ scale, x, y }) => … });
  *   z.to(2); z.by(1.5); z.reset();       // for + and − buttons, and a slider
+ *   z.fit(); zoom(…, { fit: true });     // all of it, however small that is. For a Fit button
  *
  *   .frame { position: relative; overflow: hidden; }
  *   .frame > img { position: absolute; }  // where and how big it is at scale 1 is up to you
@@ -27,6 +28,7 @@ function zoom(
     max = 4,
     double = 2.5,
     glide = true,
+    fit: whole = false,
     changed = () => {},
     rest = null,
   } = {},
@@ -147,6 +149,14 @@ function zoom(
     trail = [];
   }
   const big = () => now.s > 1.01 || !rest;
+  /** The scale at which you see everything. Zooming out goes at least that far. */
+  function fits() {
+    const f = box();
+    const h = home();
+    const s = Math.min(1, (f.width / h.w) * 0.96, (f.height / h.h) * 0.96);
+    min = Math.min(min, s);
+    return s;
+  }
 
   frame.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || fingers.size > 1) return;
@@ -318,8 +328,11 @@ function zoom(
     a = b = now;
   }).observe(frame);
 
+  if (whole) to(fits(), ...middle(), true);
+
   return {
     to,
+    fit: () => to(fits()),
     by: (k) => to(b.s * k),
     /** Moves the picture, for arrow keys. */
     move: (x, y) => settle({ s: b.s, x: b.x + x, y: b.y + y }),

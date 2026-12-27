@@ -102,6 +102,10 @@ function fan(
   /* Sliding over it. Which card that is follows from the angle, seen from where they
      all turn. */
   const under = (e) => {
+    // The one they see there. Beside and above them it's the closest one.
+    const seen = document.elementFromPoint(e.clientX, e.clientY);
+    const on = cards.findIndex((c) => c.contains(seen));
+    if (on >= 0) return on;
     const r = el.getBoundingClientRect();
     const h = cards[0].offsetHeight;
     const x = e.clientX - (r.left + r.width / 2);

@@ -342,6 +342,27 @@ function probe(phone) {
     )
       out.push(`Text is cut off at the bottom: ${name(el)}`);
   }
+  /* Half of it is outside a box that hides the rest, and nothing scrolls there. */
+  for (const el of all) {
+    const own = [...el.childNodes].some(
+      (n) => n.nodeType === 3 && n.textContent.trim(),
+    );
+    if (!own && !el.matches("button, input, select, textarea")) continue;
+    const r = el.getBoundingClientRect();
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (/auto|scroll/.test(s.overflowX)) break;
+      if (!/hidden|clip/.test(s.overflowX)) continue;
+      const b = n.getBoundingClientRect();
+      if (
+        b.width > 40 &&
+        r.left < b.right - 4 &&
+        r.right > Math.min(b.right, screenWidth()) + 4
+      )
+        out.push(`Sticks out at the right and is cut off: ${name(el)}`);
+      break;
+    }
+  }
   for (const img of all.filter((el) => el.localName === "img"))
     if (img.complete && !img.naturalWidth)
       out.push(`Picture didn't load: ${name(img)}`);
@@ -413,7 +434,13 @@ function probe(phone) {
       !el.contains(top) &&
       !top.contains(el) &&
       !top.closest("label")?.contains(el) &&
-      !top.closest("dialog, [popover]")
+      !top.closest("dialog, [popover]") &&
+      // A pile of cards is meant to be one.
+      !(
+        getComputedStyle(el).position === "absolute" &&
+        el.parentElement.contains(top) &&
+        top.closest("button, a")?.parentElement === el.parentElement
+      )
     )
       out.push(`${name(el)} is covered by ${name(top)}`);
   }
@@ -456,6 +483,10 @@ function things(kind) {
       el.dataset.look ??= Math.random().toString(36).slice(2);
       return {
         id: el.dataset.look,
+        // Goes sideways over all of what it's in.
+        slides:
+          el.matches("[role=slider]:not([aria-orientation=vertical])") &&
+          el.parentElement.offsetWidth > el.parentElement.offsetHeight * 2,
         name: (
           el.getAttribute("aria-label") ||
           el.textContent.trim().replace(/\s+/g, " ") ||
@@ -514,6 +545,7 @@ const views = [
   ["computer", 1280, 800, false],
   ["phone", 390, 780, true],
   ["phone on its side", 780, 390, true],
+  ["small phone", 320, 568, true],
 ];
 async function visit([name, width, height, phone]) {
   const page = await open(name, width, height, phone);
@@ -587,6 +619,30 @@ async function visit([name, width, height, phone]) {
         await wait(16);
       }
       if (i === 0) await page.picture("while-dragging.png");
+      if (thing.slides) {
+        const where = () =>
+          page.run((id) => {
+            const el = document.querySelector(`[data-look="${id}"]`);
+            const r = el.parentElement.getBoundingClientRect();
+            return [el.getBoundingClientRect().top, r.left + 4, r.right - 4];
+          }, thing.id);
+        const start = await where();
+        for (const side of [1, 2, 1]) {
+          const now = await where();
+          const far = Math.round(Math.abs(now[0] - start[0]));
+          await mouse("mouseMoved", now[side] - at.x, 0);
+          await wait(160);
+          const then = await where();
+          const by = Math.max(far, Math.round(Math.abs(then[0] - start[0])));
+          if (by > 24) {
+            say(
+              name,
+              `“${thing.name}” moves ${by}px up or down while it's dragged, away from the pointer. What's above it changes height: give that a fixed one, with its own scrolling`,
+            );
+            break;
+          }
+        }
+      }
       await mouse("mouseReleased", 72, i % 2 ? 0 : 72);
       await wait(400);
       await page.run(() => 1);

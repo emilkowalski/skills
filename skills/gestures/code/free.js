@@ -26,6 +26,7 @@
  * - Items added later work too. The one you hold has data-lifted.
  */
 function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
+  bin?.toggleAttribute("data-clear", true); // a toast never covers it
   const ready = new WeakSet();
   const all = () => [...canvas.querySelectorAll(`:scope > ${items}`)];
   const front = (el) => {
@@ -55,6 +56,16 @@ function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
       w: o.offsetWidth,
       h: o.offsetHeight,
     }));
+    if (bin) {
+      const c = canvas.getBoundingClientRect();
+      const b = bin.getBoundingClientRect();
+      boxes.push({
+        x: b.left - c.left,
+        y: b.top - c.top,
+        w: b.width,
+        h: b.height,
+      });
+    }
     let best = null;
     for (let y = Math.min(gap, r.y); y <= r.y; y += 12)
       for (let x = Math.min(gap, r.x); x <= r.x; x += 12) {

@@ -8,13 +8,21 @@
  *   <div id="area" role="listbox" aria-label="Files"> <div class="file" data-name="Notes"> … </div> … </div>
  *
  * Selected ones have aria-selected="true": style that. A double click, or Enter,
- * calls `open(element)`. A finger taps to add or take away, and the page scrolls.
+ * calls `open(element)`. The box can start anywhere, also on one of them. A finger taps to
+ * add or take away, and holds for a moment and then drags for a box, so the page still
+ * scrolls. If nothing has to scroll there, `touch: "drag"` starts it right away. `l.hint`
+ * says how it works, for a mouse or a finger: show that one.
  * Keys: arrows, with Shift to extend, Space, ⌘A or Ctrl+A, Escape. Put what you can
  * do with them, and how many there are, in a bar that shows when it isn't empty.
  */
 function lasso(
   area,
-  { items = ":scope > *", changed = () => {}, open = () => {} } = {},
+  {
+    items = ":scope > *",
+    changed = () => {},
+    open = () => {},
+    touch = "hold",
+  } = {},
 ) {
   const all = () =>
     [...area.querySelectorAll(items)].filter((el) => el.checkVisibility());
@@ -56,12 +64,36 @@ function lasso(
   }
 
   let box = null;
+  let boxed = 0; // when the last box was let go
+  let sure = false; // a finger that held long enough, or a mouse
+  if (touch === "drag") area.style.touchAction = "none";
+  area.addEventListener(
+    "touchmove",
+    (e) => sure && e.cancelable && e.preventDefault(),
+    { passive: false },
+  );
+  // Holding is for the box here, not for the menu of the browser.
+  area.addEventListener(
+    "contextmenu",
+    (e) => kind !== "mouse" && e.preventDefault(),
+  );
   area.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.pointerType !== "mouse") return;
+    if (e.button !== 0 || !e.isPrimary) return;
     const hit = e.target.closest(items);
-    if (e.target.closest("button, a, input") || (hit && area.contains(hit)))
-      return;
-    const add = e.shiftKey || e.metaKey || e.ctrlKey;
+    const own = hit && area.contains(hit);
+    // An item may be a button itself, but not a button inside it.
+    const inner = e.target.closest("button, a, input, select");
+    if (inner && inner !== hit) return;
+    const finger = e.pointerType !== "mouse";
+    sure = !finger || touch === "drag";
+    const wait =
+      !sure &&
+      setTimeout(() => {
+        sure = true;
+        navigator.vibrate?.(10);
+        area.toggleAttribute("data-ready", true);
+      }, 320);
+    const add = finger || e.shiftKey || e.metaKey || e.ctrlKey;
     const before = add ? new Set(on) : new Set();
     // From here on in the content of the area, so scrolling along works.
     const at = (m) => {
@@ -74,12 +106,14 @@ function lasso(
     const first = at({ x: e.clientX, y: e.clientY });
     let mouse = { x: e.clientX, y: e.clientY };
     let frame = 0;
-    e.preventDefault();
-    area.setPointerCapture(e.pointerId);
+    if (!finger) e.preventDefault();
     const follow = () => {
       const now = at(mouse);
       if (!box) {
-        if (Math.hypot(now.x - first.x, now.y - first.y) < 4) return;
+        const far = Math.hypot(now.x - first.x, now.y - first.y);
+        if (!sure) return void (far > 8 && up()); // it's scrolling
+        if (far < (finger ? 8 : 4)) return;
+        area.setPointerCapture(e.pointerId);
         box = document.createElement("div");
         box.className = "lasso-box";
         area.append(box);
@@ -105,7 +139,7 @@ function lasso(
           r.top < b.bottom &&
           r.bottom > b.top
         )
-          before.has(el) ? next.delete(el) : next.add(el);
+          before.has(el) && !finger ? next.delete(el) : next.add(el);
       }
       paint(next);
     };
@@ -124,17 +158,22 @@ function lasso(
       if (was !== area.scrollTop) follow();
     };
     const move = (m) => {
+      if (m.pointerId !== e.pointerId) return;
       mouse = { x: m.clientX, y: m.clientY };
       follow();
     };
     const up = () => {
       cancelAnimationFrame(frame);
-      if (!box) paint(before); // a click beside everything
+      clearTimeout(wait);
+      area.removeAttribute("data-ready");
+      if (!box && !own && !finger) paint(before); // a click beside everything
+      if (box) boxed = performance.now();
       box?.remove();
       box = null;
-      area.removeEventListener("pointermove", move);
-      area.removeEventListener("pointerup", up);
-      area.removeEventListener("pointercancel", up);
+      sure = false;
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
       removeEventListener("keydown", key, true);
     };
     const key = (k) => {
@@ -143,17 +182,19 @@ function lasso(
       paint(before);
       up();
     };
-    area.addEventListener("pointermove", move);
-    area.addEventListener("pointerup", up);
-    area.addEventListener("pointercancel", up);
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
     addEventListener("keydown", key, true);
   });
   let kind = "mouse";
   area.addEventListener("pointerdown", (e) => (kind = e.pointerType), true);
   area.addEventListener("click", (e) => {
     const el = e.target.closest(items);
-    if (!el || !area.contains(el) || e.target.closest("button, a, input"))
-      return;
+    const inner = e.target.closest("button, a, input, select");
+    if (!el || !area.contains(el) || (inner && inner !== el)) return;
+    // The click that comes with letting go of a box isn't one on what's there.
+    if (performance.now() - boxed < 60) return;
     pick(el, {
       shift: e.shiftKey,
       add: e.metaKey || e.ctrlKey || kind !== "mouse",
@@ -214,6 +255,11 @@ function lasso(
   }).observe(area, { childList: true, subtree: true });
   paint(on, false);
   return {
+    hint: !matchMedia("(hover: none)").matches
+      ? "Drag a box around them, or click one"
+      : touch === "drag"
+        ? "Drag across them, or tap one"
+        : "Hold one and drag across the others, or tap them",
     clear: () => paint(new Set()),
     selected: () => [...on],
     set: (list) => paint(new Set(list)),

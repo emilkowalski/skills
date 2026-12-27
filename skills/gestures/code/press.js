@@ -1,6 +1,7 @@
 /**
- * Press and hold for a menu, like on a message or a photo. A right click opens
- * it with a mouse, and so do Shift+F10 and the menu key. Needs press.css.
+ * Press and hold for a menu, like on a message or a photo, with a finger or a
+ * mouse. A right click opens it too, and so do Shift+F10 and the menu key.
+ * Needs press.css.
  *
  *   press(el, [
  *     { label: "Reply", run: () => … },
@@ -26,6 +27,7 @@ function press(el, list, { button, time = 420, row = false } = {}) {
   let timer;
   let from = null;
   let held = false; // the finger that opened it is still down
+  let slid = false; // it has been on an item since
 
   function swallowClick(ms = 600) {
     const swallow = (c) => {
@@ -107,11 +109,12 @@ function press(el, list, { button, time = 420, row = false } = {}) {
     el.removeAttribute("data-pressed");
   };
   el.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" || !e.isPrimary) return;
+    if (e.button !== 0 || !e.isPrimary) return;
     from = { x: e.clientX, y: e.clientY };
     el.toggleAttribute("data-pressed", true);
     timer = setTimeout(() => {
       held = true;
+      slid = false;
       el.removeAttribute("data-pressed");
       navigator.vibrate?.(10);
       show(from.x, from.y + 12);
@@ -121,8 +124,13 @@ function press(el, list, { button, time = 420, row = false } = {}) {
     if (!from || !e.isPrimary) return;
     const far = Math.hypot(e.clientX - from.x, e.clientY - from.y);
     if (!held && far > 8) stop();
-    if (held) light(far > 8 && under(e));
+    if (!held) return;
+    const on = far > 8 && under(e);
+    if (on) slid = true;
+    light(on);
   });
+  // Holding a mouse still opens it, moving it first selects text as always.
+  addEventListener("selectstart", (e) => held && e.preventDefault());
   // Scrolling starts before the menu does, never after.
   el.addEventListener("touchmove", (e) => held && e.preventDefault(), {
     passive: false,
@@ -135,6 +143,8 @@ function press(el, list, { button, time = 420, row = false } = {}) {
     held = false;
     const on = items().find((i) => i.hasAttribute("data-on"));
     if (e.type === "pointerup" && on) on.click();
+    // Slid off all of them: they changed their mind.
+    else if (slid) menu.hidePopover();
     // The click that comes with lifting it isn't one on what's underneath.
     swallowClick(60);
   };

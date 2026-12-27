@@ -8,6 +8,12 @@
  *   toast("Message archived", { action: { label: "Undo", run: restore } });
  *   const t = toast("Deploying…", { time: Infinity });
  *   t.update("Deployed", { time: 4000 });
+ *   toast("Sorted as Business", { id: "undo", action });   // takes the place of the last "undo"
+ *   toast.close("undo");
+ *
+ * Give toasts with an Undo an `id`, so there's one, for the last thing they did. Close it
+ * when that is undone some other way. When buttons or a [data-clear] are where it would
+ * come up and can't be scrolled away, it comes in at the top instead.
  *
  * In React use Sonner instead.
  */
@@ -18,6 +24,30 @@ const toasts = (() => {
   let list; // the <ol>, made on first use
   let items = []; // the newest first
   let open = false;
+  let dir = 1; // -1 when they come in at the top
+
+  /** Is there something to press in the corner, that stays there? */
+  function taken(top) {
+    const wide = Math.min(356, innerWidth - 32);
+    const more =
+      document.documentElement.scrollHeight - scrollY - innerHeight > 80;
+    for (const x of [0.08, 0.3, 0.5, 0.7, 0.92])
+      for (const y of [24, 44, 64]) {
+        const hit = document
+          .elementFromPoint(
+            innerWidth - 16 - wide * x,
+            top ? y : innerHeight - y,
+          )
+          ?.closest(
+            "button, a, input, select, textarea, [tabindex='0'], [data-clear]",
+          );
+        if (!hit || hit.offsetHeight > innerHeight / 2) continue;
+        if (!more || top) return true;
+        for (let n = hit; n; n = n.parentElement)
+          if (/fixed|sticky/.test(getComputedStyle(n).position)) return true;
+      }
+    return false;
+  }
 
   function box() {
     if (list) return list;
@@ -29,8 +59,14 @@ const toasts = (() => {
     list.setAttribute("aria-label", "Notifications");
     list.setAttribute("aria-live", "polite");
     document.body.append(list);
+    const mouse = matchMedia("(hover: hover)"); // a tap leaves :hover on
+    // A tap on Undo isn't asking to see the others. A tap on a toast is.
+    const looking = () =>
+      document.activeElement === list ||
+      !!list.querySelector(":focus-visible") ||
+      (mouse.matches && list.matches(":hover"));
     const spread = (on) => () => {
-      const next = on || list.matches(":hover, :focus-within");
+      const next = on || looking();
       if (next === open) return;
       open = next;
       layout();
@@ -40,7 +76,7 @@ const toasts = (() => {
       (e) => e.pointerType === "mouse" && spread(true)(),
     );
     list.addEventListener("pointerleave", () => setTimeout(spread(false)));
-    list.addEventListener("focusin", spread(true));
+    list.addEventListener("focusin", spread(false));
     list.addEventListener("focusout", () => setTimeout(spread(false)));
     list.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -76,7 +112,10 @@ const toasts = (() => {
       room -= t.height + GAP;
       if (room < 0 && i > 0) more = false;
       const shown = open ? more : i < VISIBLE;
-      s.setProperty("--y", `${open ? -y : -Math.min(i, VISIBLE) * PEEK}px`);
+      s.setProperty(
+        "--y",
+        `${(open ? -y : -Math.min(i, VISIBLE) * PEEK) * dir}px`,
+      );
       s.setProperty("--scale", open ? 1 : 1 - i * 0.05);
       s.setProperty(
         "--height",
@@ -93,25 +132,29 @@ const toasts = (() => {
     list.style.height = `${open ? y - GAP : front}px`;
   }
 
-  return function toast(text, options = {}) {
-    let { time = 4000, action } = options;
+  function toast(text, options = {}) {
+    let { time = 4000, action, id } = options;
+    const same = id !== undefined && items.find((t) => t.id === id);
+    if (same) return same.update(text, { time, action });
     const el = document.createElement("li");
     el.className = "toast";
     const body = document.createElement("div");
     body.className = "toast-body";
     const label = document.createElement("span");
     label.textContent = text;
-    body.append(label);
-    if (action) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = action.label;
-      button.onclick = () => {
-        action.run();
-        t.close();
-      };
-      body.append(button);
-    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.onclick = () => {
+      const { run } = action;
+      t.close();
+      run();
+    };
+    const offer = () => {
+      button.hidden = !action;
+      button.textContent = action?.label ?? "";
+    };
+    offer();
+    body.append(label, button);
     const x = document.createElement("button");
     x.type = "button";
     x.className = "toast-close";
@@ -127,6 +170,7 @@ const toasts = (() => {
     let rest = time;
     const t = {
       el,
+      id,
       height: 0,
       pause() {
         if (!timer) return;
@@ -144,17 +188,22 @@ const toasts = (() => {
       },
       update(next, more = {}) {
         label.textContent = next;
+        if ("action" in more) {
+          action = more.action;
+          offer();
+        }
         if ("time" in more) {
           t.pause();
           rest = time = more.time;
         }
         t.height = body.offsetHeight;
         layout();
+        return t;
       },
       close() {
         if (!items.includes(t)) return;
         t.pause();
-        const inside = el.contains(document.activeElement);
+        const inside = !!el.querySelector(":focus-visible");
         items = items.filter((o) => o !== t);
         if (inside) {
           const other = items[0]?.el;
@@ -172,6 +221,10 @@ const toasts = (() => {
       },
     };
 
+    if (!items.length) {
+      dir = taken(false) && !taken(true) ? -1 : 1;
+      box().toggleAttribute("data-top", dir < 0);
+    }
     items.unshift(t);
     box().prepend(el);
     t.height = body.offsetHeight;
@@ -186,7 +239,7 @@ const toasts = (() => {
       el.style.setProperty("--drag-y", `${y}px`);
       el.style.setProperty(
         "--fade",
-        1 - Math.min(1, Math.hypot(x, Math.max(0, y)) / 300),
+        1 - Math.min(1, Math.hypot(x, Math.max(0, y * dir)) / 300),
       );
     };
     const back = spring(1, (n) => n !== 1 && at(from.x * n, from.y * n));
@@ -201,7 +254,7 @@ const toasts = (() => {
       move({ x, y, dx, dy }) {
         // One direction at a time: whichever it went first.
         const side = Math.abs(dx) > Math.abs(dy);
-        at(side ? x : 0, side ? 0 : rubber(y, 0, Infinity, 60));
+        at(side ? x : 0, side ? 0 : rubber(y * dir, 0, Infinity, 60) * dir);
       },
       end({ vx, vy, back: returning, cancelled }) {
         el.removeAttribute("data-dragging");
@@ -213,13 +266,13 @@ const toasts = (() => {
             ? 0
             : side
               ? aim(place.x, vx, [-wide, 0, wide])
-              : aim(place.y, vy, [0, 90]);
+              : aim(place.y * dir, vy * dir, [0, 90]);
         if (to) {
           el.style.setProperty(
             "--drag-x",
             side ? `${Math.sign(to) * far}px` : "0px",
           );
-          el.style.setProperty("--drag-y", side ? "0px" : "160px");
+          el.style.setProperty("--drag-y", side ? "0px" : `${160 * dir}px`);
           return t.close();
         }
         from.x = place.x;
@@ -230,6 +283,11 @@ const toasts = (() => {
       },
     });
     return t;
-  };
+  }
+  toast.close = (id) =>
+    items
+      .filter((t) => id === undefined || t.id === id)
+      .forEach((t) => t.close());
+  return toast;
 })();
 const toast = toasts;

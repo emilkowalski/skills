@@ -13,7 +13,8 @@
  * - Always give it a visible button too: a phone has no ⌘K. A <kbd data-keys> in it gets
  *   the keys this computer has, and nothing on a phone.
  * - It finds "hr" in "Harbor Rebrand" and "lund" in the hint, best match first, and
- *   shows what matched. Without a search the last ones used are on top.
+ *   shows what matched, so give a client or a place as the `hint`. Without a search the
+ *   last ones used are on top.
  * - An item can also have an `icon` (SVG as text), `keys` ("G H") to show, `words` to
  *   find it by, and `now: true` for the one you're in.
  * - It opens at once, without an animation: people do this a hundred times a day.
@@ -88,11 +89,19 @@ function command(
   function find(item, search) {
     if (!search) return { score: 0, hits: [] };
     const own = match(item.label, search);
+    // What's written next to it counts as much as its name, and more than letters
+    // that happen to be in there.
+    const hint = item.hint && match(item.hint, search);
+    if (hint?.score > 50 && hint.score - 5 > (own?.score ?? 0))
+      return { score: hint.score - 5, hits: [], marks: hint.hits };
     if (own) return own;
-    const near = [item.hint, item.group, ...(item.words ?? [])]
-      .filter(Boolean)
-      .some((w) => plain(w).includes(search));
-    if (near) return { score: 20, hits: [] };
+    // By something they can't see: only a word that starts with it, and it says which.
+    const word =
+      search.length > 1 &&
+      [item.group, ...(item.words ?? [])]
+        .filter(Boolean)
+        .find((w) => plain(w).startsWith(search));
+    if (word) return { score: 5, hits: [], word };
     // "lund harbor": every word somewhere.
     const all = plain(
       [item.label, item.hint, item.group, ...(item.words ?? [])].join(" "),
@@ -101,6 +110,21 @@ function command(
       search.split(/\s+/).every((w) => all.includes(w))
       ? { score: 10, hits: [] }
       : null;
+  }
+
+  /** The text, with the letters that matched in a <mark>. */
+  function write(el, text, hits) {
+    [...text].forEach((letter, k) => {
+      const hit = hits.includes(k);
+      const prev = el.lastChild;
+      if (hit && prev?.localName === "mark") prev.textContent += letter;
+      else if (hit) {
+        const m = document.createElement("mark");
+        m.textContent = letter;
+        el.append(m);
+      } else if (prev?.nodeType === 3) prev.data += letter;
+      else el.append(letter);
+    });
   }
 
   function draw() {
@@ -145,26 +169,20 @@ function command(
       }
       const text = document.createElement("span");
       text.className = "command-label";
-      [...f.item.label].forEach((letter, k) => {
-        const hit = f.hits.includes(k);
-        const prev = text.lastChild;
-        if (hit && prev?.localName === "mark") prev.textContent += letter;
-        else if (hit) {
-          const m = document.createElement("mark");
-          m.textContent = letter;
-          text.append(m);
-        } else if (prev?.nodeType === 3) prev.data += letter;
-        else text.append(letter);
-      });
+      write(text, f.item.label, f.hits);
       row.append(text);
       for (const [name, value] of [
-        ["command-hint", f.item.now ? "You’re here" : f.item.hint],
+        [
+          "command-hint",
+          f.word ?? (f.item.now && !f.marks ? "You’re here" : f.item.hint),
+        ],
         ["command-keys", f.item.keys],
       ])
         if (value) {
           const s = document.createElement("span");
           s.className = name;
-          s.textContent = value;
+          const marks = f.word ? [...Array(search.length).keys()] : f.marks;
+          write(s, value, (name === "command-hint" && marks) || []);
           row.append(s);
         }
       const n = rows.length;

@@ -19,8 +19,8 @@
  * keeps both in step, and reads "450", "1,200", "€450.00" and "450,50". Use
  * <input type="text" inputmode="decimal"> with a label.
  *
- * `whole: true` lets you drag the part between two handles as well, for a trimmer.
- * With `gap` it never gets shorter than that.
+ * `whole: true` lets you drag the part between two handles as well. With `gap` it never
+ * gets shorter than that. To cut audio or video use trim.js.
  *
  * `fixed: true` is for a slider where the page doesn't need to scroll, like a hue
  * strip: it follows a finger that starts in any direction.
@@ -44,6 +44,8 @@ function slider(
     gap = 0,
   } = {},
 ) {
+  // At the ends half of a handle lies outside of it, and has to be there to grab.
+  if (!track.classList.contains("compare")) track.style.overflow = "visible";
   const thumbs = [...track.querySelectorAll(".thumb")].slice(0, values.length);
   const now = [...values];
   const share = (n) => (n - min) / (max - min);

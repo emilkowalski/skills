@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, scrubbing through versions — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -40,8 +40,10 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Drawer from the side, mobile menu, cart | `drawer.js` | `drawer(dialog, { side: "left" })` |
 | Carousel, gallery, onboarding steps | `carousel.js` | `carousel(strip, { previous, next, dots })` |
 | Photos that open full screen, with zoom | `viewer.js` | `viewer(grid)` |
-| Range filter, slider, trimmer | `slider.js` | `slider(track, { min, max, values, fields })` |
+| Range filter, slider | `slider.js` | `slider(track, { min, max, values, fields })` |
 | Before/after picture | `slider.js` | `compare(el, { label, changed })` |
+| Trim a sound or video, pick a clip | `trim.js` | `trim(el, { length, start, end, src, changed })` |
+| Go back through versions of a text, a history | `versions.js` | `versions(el, { list, changed, restore })` |
 | Audio or podcast player | `player.js` | `player(el, { src, title, artist })` |
 | Reorder a list | `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
 | Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
@@ -49,21 +51,21 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Day calendar you drag on | `day.js` | `day(el, { events, changed })` |
 | Notes, pictures or widgets you put anywhere, or throw in a bin | `free.js` | `free(canvas, { items: ".note", changed, bin })` |
 | Stickers or pictures you move, turn and resize, from a tray too | `handles.js` | `handles(card, { items: ".sticker", changed })` |
-| Resizable panels, table columns | `split.js` | `split(line, { size, min, max })` |
+| Resizable panels, table columns | `split.js` | `split(line, { size, min, max, vertical })` |
 | Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
 | Paint over a grid: free hours, pixels, opening times | `cells.js` | `cells(grid, { changed })` |
 | Pull to refresh | `pull.js` | `pull(list, { refresh })` |
-| Hold to confirm | `hold.js` | `hold(button, { time: 1500, run })` |
+| Hold to confirm | `hold.js` | `hold(button, { time: 1500, run, done })` |
 | Slide to confirm, unlock or pay | `commit.js` | `commit(el, { run })` |
 | Long press or right click for a menu | `press.js` | `press(el, actions, { button })` |
 | Reactions on a message, slide to one and let go | `press.js` | `press(el, reactions, { row: true, button })` |
-| Stacked toasts | `toasts.js` | `toast("Saved", { action })` |
+| Stacked toasts | `toasts.js` | `toast("Archived", { id: "undo", action })` |
 | Card that opens into its full view | `expand.js` | `expand(dialog, { fill })` |
 | Tabs you swipe between | `tabs.js` | `tabs(el)` |
 | Stories | `stories.js` | `stories(dialog, { time: 5000 })` |
 | Color picker | `picker.js` | `picker(el, { value, changed })` |
 | Crop a picture | `crop.js` | `crop(el, { round: true, save })` |
-| Pinch zoom, a map or canvas you move around | `zoom.js` | `zoom(frame, picture, { max: 4 })` |
+| Pinch zoom, a map or canvas you move around | `zoom.js` | `zoom(frame, picture, { max: 4, fit })` |
 | Equalizer, focus point, anything in two directions | `pad.js` | `pad(square, { x, y, changed })` |
 | Round knob, dial | `knob.js` | `knob(el, { min, max, value })` |
 | Wheel picker for a time, date or amount | `wheel.js` | `wheel(el, { values, value, label, loop })` |
@@ -97,16 +99,19 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **A number that changes has room for its longest value**: `font-variant-numeric: tabular-nums` and its own line or a fixed width, so nothing next to it moves or wraps.
 - **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
 - **What people type stays whole.** A long name wraps with `overflow-wrap: anywhere`. No `maxlength`: it cuts off the end of what they paste without saying so.
-- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: use that one. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger.
+- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: always use that one, and write your own only when there is none. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger.
 - **There's something to try right away.** Start with believable content: six to ten items in a list, a board with cards in every column. An empty state is for later, not for the first look.
 - **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
+- **It stays under the finger.** If a control changes what's above it, like a timeline under a text, that part gets a fixed height and scrolls by itself. Otherwise the control runs away while they drag it.
+- **One Undo, for the last thing.** Give those toasts the same `id`, and close it when they take it back another way. Three Undos on top of each other cover the page, and nobody knows which is which.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
+- **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
 
 ## On a grid of time
 
-A day calendar is `day.js`, and a trimmer is `slider.js` with `whole: true` and a `gap`. Clips, bookings and plans in rows are `timeline.js`. For something else, like a week with columns, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
+A day calendar is `day.js`, and a trimmer is `trim.js`. Clips, bookings and plans in rows are `timeline.js`. For something else, like a week with columns, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
 
 - **Moving and resizing** are two `drag`s: one on the block, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the axis.
 - On touch, a drag on the empty grid has to scroll. A tap makes a block, or holding for a moment and then dragging.

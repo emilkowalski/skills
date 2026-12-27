@@ -5,9 +5,10 @@
  *   const hours = wheel(el, {
  *     values: Array.from({ length: 24 }, (_, i) => i), value: 7, label: "Hours",
  *     format: (n) => String(n).padStart(2, "0"),
- *     changed: (n) => …,                  // when it comes to rest, and per key
+ *     changed: (n) => …,                  // each one that goes by, to show it
+ *     done: (n) => …,                     // where it came to rest, to save it
  *   });
- *   hours.set(8); hours.value();
+ *   hours.set(8); hours.value();          // always the one it's on, or on its way to
  *   wheel(el, { …, loop: true })          // 59 is right above 00: for hours and minutes
  *
  *   <div class="wheels"> <div id="hours"></div> <div id="minutes"></div> </div>
@@ -25,6 +26,7 @@ function wheel(
     format = String,
     loop = false,
     changed = () => {},
+    done = () => {},
   },
 ) {
   // Going round and round is the same values many times over. At rest it moves
@@ -44,6 +46,7 @@ function wheel(
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let at = middle + Math.max(0, once.indexOf(value));
   let said = values[at];
+  let kept = said;
 
   const aria = () => {
     el.setAttribute("aria-valuetext", format(values[at]));
@@ -62,14 +65,25 @@ function wheel(
       row.style.opacity = Math.max(0.15, 1 - Math.abs(off) * 0.32);
     });
   }
-  function rest(still = false) {
-    if (still && loop && Math.abs(at - middle) >= once.length)
-      go(middle + (at % once.length), true);
+  function tell() {
     if (values[at] === said) return;
     said = values[at];
     changed(said);
   }
+  function rest() {
+    heading = false;
+    if (loop && Math.abs(at - middle) >= once.length)
+      go(middle + (at % once.length), true);
+    tell();
+    if (said === kept) return;
+    kept = said;
+    done(said);
+  }
   let quiet;
+  const later = (ms) => {
+    clearTimeout(quiet);
+    quiet = setTimeout(rest, ms);
+  };
   el.addEventListener("scroll", () => {
     draw();
     const i = Math.max(
@@ -79,12 +93,9 @@ function wheel(
     if (i !== at && !heading) {
       at = i;
       aria();
+      tell();
     }
-    clearTimeout(quiet);
-    quiet = setTimeout(() => {
-      heading = false;
-      rest(true);
-    }, 100);
+    later(100);
   });
   let heading = false; // on the way because of a key or a click
   function go(i, now = false) {
@@ -95,6 +106,10 @@ function wheel(
       top: at * ROW,
       behavior: now || calm.matches ? "instant" : "smooth",
     });
+    if (now) return;
+    // Known right away, however long the trip is: they may press Save now.
+    tell();
+    later(250);
   }
 
   let typed = "";
@@ -124,7 +139,6 @@ function wheel(
       if (i >= 0) go(at - (at % once.length) + i);
     } else return;
     e.preventDefault();
-    rest();
   });
 
   let from = 0;
@@ -164,7 +178,7 @@ function wheel(
     set(v) {
       const i = once.indexOf(v);
       if (i < 0) return;
-      said = v;
+      said = kept = v;
       go(at - (at % once.length) + i);
     },
   };

@@ -59,6 +59,7 @@ function knob(
   let raw = 0; // not rounded, so slow turns add up
   let before = 0;
   let upright = false;
+  let turned = -Infinity; // when it was last dragged
   const seen = (e) => {
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left - r.width / 2;
@@ -98,6 +99,7 @@ function knob(
     },
     end({ cancelled }) {
       el.removeAttribute("data-dragging");
+      turned = performance.now();
       if (cancelled) set(before);
     },
   });
@@ -113,7 +115,10 @@ function knob(
     },
     { passive: false },
   );
-  el.addEventListener("dblclick", () => set(first));
+  // Two quick turns are no double click.
+  el.addEventListener("dblclick", () => {
+    if (performance.now() - turned > 700) set(first);
+  });
   el.addEventListener("keydown", (e) => {
     const big = (max - min) / 10;
     const to = {

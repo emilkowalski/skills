@@ -1,3 +1,7 @@
+/* The frame may stick out a bit, without a phone zooming out for it. */
+html {
+  overflow-x: clip;
+}
 .handles-item {
   position: absolute;
   translate: -50% -50%;
@@ -71,6 +75,14 @@
   width: 1.5px;
   height: 12px;
   background: var(--handles);
+}
+.handles[data-flip] .handles-turn {
+  top: auto;
+  bottom: calc(100% + 12px);
+}
+.handles[data-flip] .handles-turn::before {
+  bottom: auto;
+  top: 100%;
 }
 .handles-remove {
   left: -14px;
