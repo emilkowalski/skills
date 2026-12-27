@@ -8,14 +8,18 @@
  *     { label: "Delete", run: () => …, danger: true },
  *   ]);
  *
+ * For reactions: `press(message, [{ icon: "❤️", label: "Love", on: true, run }, …], { row: true, button })`
+ * shows them next to each other, above the message. `on` is the one they gave before.
+ *
  * Give it a function instead of a list to make the list when it opens. A finger
  * can slide from the press onto an item and let go there. Also put a visible "…"
  * button with the same actions on it: `press(el, list, { button })`.
  */
-function press(el, list, { button, time = 420 } = {}) {
+function press(el, list, { button, time = 420, row = false } = {}) {
   const menu = document.createElement("div");
   menu.className = "press-menu";
   menu.setAttribute("role", "menu");
+  menu.toggleAttribute("data-row", row);
   menu.popover = "manual"; // "auto" would close when the finger lifts
   document.body.append(menu);
   el.classList.add("press");
@@ -43,7 +47,13 @@ function press(el, list, { button, time = 420 } = {}) {
         b.type = "button";
         b.setAttribute("role", "menuitem");
         b.tabIndex = -1;
-        b.textContent = entry.label;
+        if (entry.icon) {
+          b.innerHTML = `<span aria-hidden="true">${entry.icon}</span>`;
+          b.dataset.label = entry.label;
+        }
+        if (row && entry.icon) b.setAttribute("aria-label", entry.label);
+        else b.append(entry.label);
+        b.toggleAttribute("data-chosen", !!entry.on);
         b.toggleAttribute("data-danger", !!entry.danger);
         b.onclick = () => {
           menu.hidePopover();
@@ -55,7 +65,19 @@ function press(el, list, { button, time = 420 } = {}) {
     menu.showPopover();
     const w = menu.offsetWidth;
     const h = menu.offsetHeight;
-    const left = Math.max(8, Math.min(x, innerWidth - w - 8));
+    const left = Math.max(8, Math.min(row ? x - w / 2 : x, innerWidth - w - 8));
+    if (row) {
+      // Above it, so the finger doesn't cover what it's choosing.
+      const r = el.getBoundingClientRect();
+      const high = r.top - h - 8;
+      const at = high > 8 ? high : Math.min(innerHeight - h - 8, y + 36);
+      menu.style.left = `${left}px`;
+      menu.style.top = `${at}px`;
+      menu.style.transformOrigin = `${x - left}px ${high > 8 ? "100%" : "0"}`;
+      const go =
+        items().find((i) => i.hasAttribute("data-chosen")) ?? items()[0];
+      return (focus ? go : menu).focus({ preventScroll: true });
+    }
     const up = y + h > innerHeight - 8;
     menu.style.left = `${left}px`;
     menu.style.top = `${Math.max(8, up ? y - h : y)}px`;
@@ -64,6 +86,21 @@ function press(el, list, { button, time = 420 } = {}) {
     else menu.focus({ preventScroll: true });
   }
   menu.tabIndex = -1;
+
+  /** The one under the finger. In a row, anywhere above or below it counts too. */
+  function under(e) {
+    if (row) {
+      const r = menu.getBoundingClientRect();
+      if (e.clientY < r.top - 40 || e.clientY > r.bottom + 60) return null;
+      return items().find((i) => {
+        const b = i.getBoundingClientRect();
+        return e.clientX >= b.left - 2 && e.clientX <= b.right + 2;
+      });
+    }
+    return document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest('.press-menu [role="menuitem"]');
+  }
 
   const stop = () => {
     clearTimeout(timer);
@@ -84,13 +121,7 @@ function press(el, list, { button, time = 420 } = {}) {
     if (!from || !e.isPrimary) return;
     const far = Math.hypot(e.clientX - from.x, e.clientY - from.y);
     if (!held && far > 8) stop();
-    if (held)
-      light(
-        far > 8 &&
-          document
-            .elementFromPoint(e.clientX, e.clientY)
-            ?.closest('.press-menu [role="menuitem"]'),
-      );
+    if (held) light(far > 8 && under(e));
   });
   // Scrolling starts before the menu does, never after.
   el.addEventListener("touchmove", (e) => held && e.preventDefault(), {
@@ -149,8 +180,8 @@ function press(el, list, { button, time = 420 } = {}) {
     const all = items();
     const at = all.indexOf(document.activeElement);
     const to = {
-      ArrowDown: all[(at + 1) % all.length],
-      ArrowUp: all.at(at <= 0 ? -1 : at - 1),
+      [row ? "ArrowRight" : "ArrowDown"]: all[(at + 1) % all.length],
+      [row ? "ArrowLeft" : "ArrowUp"]: all.at(at <= 0 ? -1 : at - 1),
       Home: all[0],
       End: all.at(-1),
     }[e.key];

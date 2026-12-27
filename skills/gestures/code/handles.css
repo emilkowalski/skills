@@ -1,0 +1,120 @@
+.handles-item {
+  position: absolute;
+  translate: -50% -50%;
+  cursor: grab;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.handles-item[data-dragging] {
+  cursor: grabbing;
+}
+.handles-item svg,
+.handles-item img {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.handles {
+  --handles: #2563eb;
+  position: absolute;
+  z-index: 40;
+  translate: -50% -50%;
+  border: 1.5px solid var(--handles);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+.handles > * {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid var(--handles);
+  border-radius: 50%;
+  background: #fff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  pointer-events: auto;
+}
+/* Easier to hit than they look. */
+.handles > *::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.handles-size {
+  right: -14px;
+  bottom: -14px;
+  width: 20px;
+  height: 20px;
+  margin: 4px;
+  cursor: nwse-resize;
+}
+.handles-size::after {
+  inset: -13px;
+}
+.handles-turn {
+  left: calc(50% - 14px);
+  top: calc(100% + 12px);
+  cursor: grab;
+}
+/* The line that ties it to the frame. */
+.handles-turn::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 1.5px;
+  height: 12px;
+  background: var(--handles);
+}
+.handles-remove {
+  left: -14px;
+  top: -14px;
+}
+/* An × that's turned looks like a +. */
+.handles-remove svg {
+  rotate: var(--back);
+}
+.handles :focus-visible {
+  outline: 2px solid var(--handles);
+  outline-offset: 3px;
+}
+.handles output {
+  position: absolute;
+  top: 34px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  rotate: var(--back);
+  opacity: 0;
+  pointer-events: none;
+}
+.handles[data-turning] output,
+.handles-turn:focus-visible output {
+  opacity: 1;
+}
+.handles[data-turning] .handles-turn {
+  cursor: grabbing;
+}
+/* Out of the way while you place it. */
+.handles[data-moving] > *,
+.handles[data-turning] > :not(.handles-turn),
+.handles[data-sizing] > :not(.handles-size) {
+  opacity: 0;
+}
+.handles-copy {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+}

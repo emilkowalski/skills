@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -47,13 +47,16 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
 | Board with columns | `board.js` | `board(el, { changed })` |
 | Day calendar you drag on | `day.js` | `day(el, { events, changed })` |
-| Notes, pictures or widgets you put anywhere | `free.js` | `free(canvas, { items: ".note", changed })` |
+| Notes, pictures or widgets you put anywhere, or throw in a bin | `free.js` | `free(canvas, { items: ".note", changed, bin })` |
+| Stickers or pictures you move, turn and resize, from a tray too | `handles.js` | `handles(card, { items: ".sticker", changed })` |
 | Resizable panels, table columns | `split.js` | `split(line, { size, min, max })` |
 | Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
+| Paint over a grid: free hours, pixels, opening times | `cells.js` | `cells(grid, { changed })` |
 | Pull to refresh | `pull.js` | `pull(list, { refresh })` |
 | Hold to confirm | `hold.js` | `hold(button, { time: 1500, run })` |
 | Slide to confirm, unlock or pay | `commit.js` | `commit(el, { run })` |
 | Long press or right click for a menu | `press.js` | `press(el, actions, { button })` |
+| Reactions on a message, slide to one and let go | `press.js` | `press(el, reactions, { row: true, button })` |
 | Stacked toasts | `toasts.js` | `toast("Saved", { action })` |
 | Card that opens into its full view | `expand.js` | `expand(dialog, { fill })` |
 | Tabs you swipe between | `tabs.js` | `tabs(el)` |
@@ -68,9 +71,17 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Signature, drawing | `sign.js` | `sign(box, { color, changed })` |
 | Star rating | `stars.js` | `stars(el, { value, changed })` |
 | Upload by dropping files | `files.js` | `files(el, { accept, max, upload })` |
-| Blocks on a timeline | `drag.js` | see [On a grid of time](#on-a-grid-of-time) |
+| Blocks in rows on a timeline: clips, bookings, a plan | `timeline.js` | `timeline(el, { rows, items, to, unit, changed })` |
+| Swatches or cards that spread out like a fan | `fan.js` | `fan(el, { label, changed })` |
 
-Menus, popovers, dialogs and tooltips aren't gestures: that's `popups.js`, in `../emil-design-eng/code/`. The paste script knows it too.
+These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and the paste script knows them too:
+
+| Building | Part | The call |
+| --- | --- | --- |
+| Menus, popovers, dialogs, tooltips | `popups.js` | `popup(button, panel, { menu: true })`, `tooltips()` |
+| Date picker, a stay with prices, a date range | `dates.js` | `dates(el, { nights, off, note, changed })` |
+| Command menu, ⌘K, quick switcher | `command.js` | `command(items, { button, placeholder })` |
+| Rows that open underneath, questions and answers | `fold.js` | `fold(list, { one, row, changed })` |
 
 **In React**, copy the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.
 
@@ -85,7 +96,8 @@ Menus, popovers, dialogs and tooltips aren't gestures: that's `popups.js`, in `.
 - **Say what happens to it.** "Snoozed until tomorrow, 9:00" and not "Snoozed". If something moves to another place, like an archive, that place is on the page and shows it.
 - **A number that changes has room for its longest value**: `font-variant-numeric: tabular-nums` and its own line or a fixed width, so nothing next to it moves or wraps.
 - **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
-- **What it says is true on this screen.** "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger.
+- **What people type stays whole.** A long name wraps with `overflow-wrap: anywhere`. No `maxlength`: it cuts off the end of what they paste without saying so.
+- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: use that one. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger.
 - **There's something to try right away.** Start with believable content: six to ten items in a list, a board with cards in every column. An empty state is for later, not for the first look.
 - **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
@@ -94,7 +106,7 @@ Menus, popovers, dialogs and tooltips aren't gestures: that's `popups.js`, in `.
 
 ## On a grid of time
 
-A day calendar is `day.js`, and a trimmer is `slider.js` with `whole: true` and a `gap`. For a week, a timeline or a schedule, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
+A day calendar is `day.js`, and a trimmer is `slider.js` with `whole: true` and a `gap`. Clips, bookings and plans in rows are `timeline.js`. For something else, like a week with columns, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
 
 - **Moving and resizing** are two `drag`s: one on the block, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the axis.
 - On touch, a drag on the empty grid has to scroll. A tap makes a block, or holding for a moment and then dragging.

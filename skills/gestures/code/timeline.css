@@ -1,0 +1,155 @@
+.timeline {
+  --timeline-name: 104px;
+  --timeline-line: rgb(127 127 127 / 0.2);
+  position: relative;
+  border: 1px solid var(--timeline-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--timeline-bg, #fff);
+}
+.timeline-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.timeline-wide {
+  width: calc(var(--timeline-name) + var(--wide) + 32px);
+  min-width: 100%;
+}
+.timeline-ruler {
+  position: relative;
+  height: 32px;
+  margin-left: var(--timeline-name);
+  font-size: 12px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  color: var(--timeline-muted, #666);
+}
+.timeline-ruler span {
+  position: absolute;
+  padding-left: 6px;
+  white-space: nowrap;
+}
+.timeline-row {
+  display: flex;
+  border-top: 1px solid var(--timeline-line);
+}
+.timeline-name {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--timeline-name);
+  padding: 0 12px;
+  border-right: 1px solid var(--timeline-line);
+  background: var(--timeline-bg, #fff);
+  font-size: 14px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.timeline-track {
+  position: relative;
+  flex: none;
+  width: var(--wide);
+  height: 60px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--timeline-line) 0 1px,
+    transparent 1px var(--mark)
+  );
+}
+.timeline-block,
+.timeline-ghost {
+  --block: #2563eb;
+  position: absolute;
+  top: 6px;
+  height: 48px;
+  border-radius: 8px;
+}
+.timeline-block {
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--block);
+  background: color-mix(in srgb, var(--block) 18%, var(--timeline-bg, #fff));
+  color: color-mix(in srgb, var(--block) 40%, var(--timeline-text, #000));
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.timeline-block > span {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+  mask: linear-gradient(90deg, #000 calc(100% - 10px), transparent);
+}
+.timeline-block b {
+  font-weight: 600;
+}
+.timeline-block small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-block[data-picked] {
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--block);
+}
+.timeline-block[data-lifted] {
+  z-index: 5;
+  cursor: grabbing;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.22);
+}
+.timeline-ghost {
+  background: rgb(127 127 127 / 0.22);
+}
+.timeline-block:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--block);
+  outline-offset: 2px;
+}
+.timeline-grip {
+  position: relative;
+  flex: none;
+  width: 12px;
+  cursor: ew-resize;
+}
+.timeline-grip::before {
+  content: "";
+  position: absolute;
+  inset: 14px 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--block);
+  opacity: 0.7;
+}
+@media (pointer: coarse) {
+  /* Bigger ends, but only on the one you tapped. */
+  .timeline-block:not([data-picked]) .timeline-grip {
+    pointer-events: none;
+  }
+  .timeline-block[data-picked] .timeline-grip::after {
+    content: "";
+    position: absolute;
+    inset: -4px -14px;
+  }
+}
+@media (max-width: 480px) {
+  .timeline {
+    --timeline-name: 80px;
+  }
+}
+.timeline-status {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

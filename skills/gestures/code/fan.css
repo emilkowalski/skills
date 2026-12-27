@@ -1,0 +1,47 @@
+.fan {
+  position: relative;
+  height: 300px;
+  padding-bottom: 24px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fan > * {
+  position: absolute;
+  bottom: 24px;
+  left: calc(50% - 36px);
+  width: 72px;
+  height: 240px;
+  min-height: 0;
+  padding: 10px 28px 10px 8px; /* the next one lies over the right */
+  border: 0;
+  border-radius: 10px;
+  background: var(--c, #ddd);
+  color: var(--fan-text, #171717);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  /* All around the same pin, near the bottom. */
+  transform-origin: 50% calc(100% - 16px);
+  translate: 0 0;
+  transform: translateY(var(--lift, 0));
+  transition: none;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 8px rgb(0 0 0 / 0.16);
+  cursor: pointer;
+}
+.fan > *:active {
+  transform: translateY(var(--lift, 0));
+}
+.fan > [aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--fan-ring, #171717),
+    0 4px 14px rgb(0 0 0 / 0.22);
+}
+.fan > :focus-visible {
+  outline-offset: 5px;
+}

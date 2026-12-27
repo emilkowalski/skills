@@ -73,16 +73,21 @@
 .day-event[data-short] span {
   flex: none;
 }
-/* Next to others on a phone there's room for one time, not two. */
+/* Next to others on a phone: both times on two lines if it's long enough, or
+   where it starts, or only the title. */
 .day-event span + span {
   display: none;
 }
 @container (max-width: 170px) {
-  .day-event span {
+  .day-event:not([data-tall]) span,
+  .day-event[data-short]:not([data-tall]) span + span {
     display: none;
   }
-  .day-event span + span {
+  .day-event:not([data-tall]) span + span {
     display: block;
+  }
+  .day-event[data-tall] span {
+    white-space: normal;
   }
 }
 .day-event[data-lifted] {

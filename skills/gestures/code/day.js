@@ -7,6 +7,7 @@
  *     changed: (events) => localStorage.setItem("day", JSON.stringify(events)),
  *   });
  *   addButton.onclick = () => d.add();        // makes one at the next free hour
+ *   hint.textContent = d.hint;                // how to use it, right for mouse or finger
  *
  *   <div id="el" aria-label="Friday, June 12"></div>      // give it a height, it scrolls
  *
@@ -103,6 +104,7 @@ function day(
       b.style.width = `calc(${100 / e.__lanes}% - 3px)`;
       if (e.color) b.style.setProperty("--event", e.color);
       b.toggleAttribute("data-short", e.end - e.start < 45);
+      b.toggleAttribute("data-tall", (e.end - e.start) * px >= 64);
       b.querySelector("b").textContent = e.title || "New event";
       b.querySelector("span").textContent = span(e);
       b.querySelector("span + span").textContent = time(e.start);
@@ -177,7 +179,13 @@ function day(
       const was = on;
       done();
       if (was) end(u.type === "pointercancel");
-      else if (u.type === "pointerup") tap?.(minute(y0));
+      else if (u.type === "pointerup" && tap) {
+        // On the click that follows, or that one closes the dialog again.
+        const m = minute(y0);
+        const click = () => tap(m);
+        e.target.addEventListener("click", click, { once: true });
+        setTimeout(() => e.target.removeEventListener("click", click), 400);
+      }
     };
     const key = (k) => {
       if (k.key !== "Escape" || !on) return;
@@ -406,5 +414,8 @@ function day(
   el.tabIndex = -1;
   draw();
   el.scrollTop = (open - from) * hour - 12;
-  return { add, undo, events: plain };
+  const hint = matchMedia("(pointer: coarse)").matches
+    ? "Tap a free spot to add an event, or hold it and drag. Pull its bottom edge to make it longer."
+    : "Drag on a free spot to add an event. Pull its bottom edge to make it longer.";
+  return { add, undo, events: plain, hint };
 }

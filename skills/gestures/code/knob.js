@@ -63,12 +63,7 @@ function knob(
     const r = el.getBoundingClientRect();
     const x = e.clientX - r.left - r.width / 2;
     const y = e.clientY - r.top - r.height / 2;
-    return {
-      angle: (Math.atan2(y, x) * 180) / Math.PI,
-      far: Math.hypot(x, y),
-      y: e.clientY,
-      size: r.width / 2,
-    };
+    return { x, y, far: Math.hypot(x, y), size: r.width / 2 };
   };
   drag(el, {
     axis: "both",
@@ -84,11 +79,16 @@ function knob(
       const p = seen(event);
       let turn;
       if (upright) turn = (last.y - p.y) * 1.5;
-      else if (p.far < p.size * 0.15) return;
       else {
-        turn = p.angle - last.angle;
-        if (turn > 180) turn -= 360;
-        if (turn < -180) turn += 360;
+        // Only going around counts. Straight through the middle, where the
+        // angle flips from one side to the other, turns nothing.
+        const far = Math.max(p.size * 0.5, last.far, p.far);
+        const around = last.x * p.y - last.y * p.x;
+        const way = last.x * p.x + last.y * p.y;
+        turn =
+          last.far > p.size * 0.5 && p.far > p.size * 0.5 && way > 0
+            ? (Math.atan2(around, way) * 180) / Math.PI
+            : ((around / far ** 2) * 180) / Math.PI;
       }
       last = p;
       raw += (turn / SWEEP) * (max - min);

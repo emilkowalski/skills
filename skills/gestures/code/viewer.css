@@ -97,10 +97,20 @@ html:has(.viewer[open]) {
 .viewer-count {
   position: absolute;
   left: 20px;
-  bottom: 22px;
+  bottom: 18px;
   font-size: 15px;
   line-height: 24px;
   font-variant-numeric: tabular-nums;
+}
+/* Readable over any photo, also a white one you zoomed into. */
+.viewer-count,
+.viewer-caption {
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: rgb(20 20 20 / 0.75);
+}
+.viewer-caption:empty {
+  display: none;
 }
 .viewer [data-do="previous"] {
   left: 12px;
@@ -112,8 +122,9 @@ html:has(.viewer[open]) {
 }
 .viewer-caption {
   position: absolute;
-  inset: auto 20px calc(24px + env(safe-area-inset-bottom, 0px));
-  margin: 0;
+  inset: auto 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  margin: 0 auto;
   font-size: 15px;
   line-height: 22px;
   text-align: center;

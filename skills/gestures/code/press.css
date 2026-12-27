@@ -65,6 +65,66 @@
     background: rgb(127 127 127 / 0.16);
   }
 }
+/* Reactions next to each other. */
+.press-menu[data-row] {
+  display: none;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 28px;
+  overflow: visible;
+}
+.press-menu[data-row]:popover-open {
+  display: flex;
+}
+.press-menu[data-row] button {
+  position: relative;
+  display: grid;
+  flex: 0 1 auto;
+  place-items: center;
+  width: 46px;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+}
+.press-menu[data-row] button span {
+  transition:
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.press-menu[data-row] button[data-chosen] {
+  background: color-mix(in srgb, var(--menu-chosen, #2563eb) 22%, transparent);
+}
+.press-menu[data-row] button[data-on] span {
+  scale: 1.4;
+  translate: 0 -12px;
+}
+/* Its name, over the finger. */
+.press-menu[data-row] button:is([data-on], :focus-visible)::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 16px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.press-menu:not([data-row]) button span {
+  display: inline-block;
+  width: 24px;
+  margin-right: 8px;
+}
+@media (hover: hover) {
+  .press-menu[data-row] button:hover span {
+    scale: 1.2;
+  }
+}
 @media (pointer: coarse) {
   .press-menu button {
     min-height: 44px;
@@ -79,5 +139,9 @@
   }
   .press[data-pressed] {
     scale: none;
+  }
+  .press-menu[data-row] button[data-on] span {
+    scale: 1;
+    translate: none;
   }
 }

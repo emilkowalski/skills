@@ -119,7 +119,17 @@ function board(el, { changed = () => {} } = {}) {
         const r = l.getBoundingClientRect();
         return Math.max(r.left - mouse.x, mouse.x - r.right, 0);
       };
-      const list = lists().reduce((a, b) => (off(b) < off(a) ? b : a));
+      // Under a short column still counts. Far away from the board doesn't: then
+      // it goes back to where it was.
+      const all = el.getBoundingClientRect();
+      const away =
+        mouse.y > all.bottom + 120 ||
+        mouse.y < all.top - 120 ||
+        mouse.x < all.left - 120 ||
+        mouse.x > all.right + 120;
+      const list = away
+        ? home.list
+        : lists().reduce((a, b) => (off(b) < off(a) ? b : a));
       const others = cards(list).filter((c) => c !== card);
       const gapTop =
         gap.parentElement === list
@@ -138,7 +148,7 @@ function board(el, { changed = () => {} } = {}) {
               : r.bottom - m;
         return center < line;
       });
-      const target = next ?? null;
+      const target = away ? (others[home.index] ?? null) : (next ?? null);
       const now =
         gap.nextElementSibling === card
           ? card.nextElementSibling

@@ -30,6 +30,13 @@ function popup(
       window[on ? "addEventListener" : "removeEventListener"](type, put, true);
     if (on) put();
     if (on && menu) items()[0]?.focus({ preventScroll: true });
+    // With the keyboard you go in right away, to what's chosen now.
+    if (on && !menu && trigger.matches(":focus-visible"))
+      (
+        panel.querySelector(
+          "[autofocus], [aria-pressed=true], [aria-checked=true]",
+        ) ?? panel.querySelector("button, input, select, textarea, a[href]")
+      )?.focus({ preventScroll: true });
     // The browser gives the focus back to who had it. With a mouse in Safari, or
     // in a toolbar that keeps the text selected, that can be nobody.
     if (!on && document.activeElement === document.body)

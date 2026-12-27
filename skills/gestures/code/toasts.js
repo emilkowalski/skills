@@ -52,9 +52,7 @@ const toasts = (() => {
       if (list.contains(document.activeElement)) document.activeElement.blur();
     });
     // A hidden tab doesn't count: nobody saw it.
-    document.addEventListener("visibilitychange", () =>
-      clocks(),
-    );
+    document.addEventListener("visibilitychange", () => clocks());
     return list;
   }
 
@@ -139,7 +137,10 @@ const toasts = (() => {
       resume() {
         if (timer || rest === Infinity || !items.includes(t)) return;
         since = performance.now();
-        timer = setTimeout(() => t.close(), Math.max(rest, Math.min(time, 2000)));
+        timer = setTimeout(
+          () => t.close(),
+          Math.max(rest, Math.min(time, 2000)),
+        );
       },
       update(next, more = {}) {
         label.textContent = next;
@@ -206,11 +207,12 @@ const toasts = (() => {
         el.removeAttribute("data-dragging");
         const side = Math.abs(place.x) > Math.abs(place.y);
         const far = innerWidth;
+        const wide = el.offsetWidth * 0.9; // so past its middle is enough
         const to =
           cancelled || returning
             ? 0
             : side
-              ? aim(place.x, vx, [-far / 3, 0, far / 3])
+              ? aim(place.x, vx, [-wide, 0, wide])
               : aim(place.y, vy, [0, 90]);
         if (to) {
           el.style.setProperty(

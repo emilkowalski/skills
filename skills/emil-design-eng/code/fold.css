@@ -1,0 +1,38 @@
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 250ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms ease,
+    visibility 0s 250ms;
+}
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+[data-fold] {
+  touch-action: manipulation;
+}
+.fold-mark {
+  flex: none;
+  transition: rotate 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[aria-expanded="true"] > .fold-mark {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold {
+    transition: opacity 150ms ease;
+  }
+  .fold-mark {
+    transition: none;
+  }
+}

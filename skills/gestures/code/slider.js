@@ -71,10 +71,13 @@ function slider(
     });
   }
   /** Handles stop at each other, they don't cross. */
-  function set(i, n) {
+  function set(i, n, exact = false) {
     const low = i ? now[i - 1] + gap : min;
     const high = i < now.length - 1 ? now[i + 1] - gap : max;
-    const next = Math.max(low, Math.min(high, snap(n)));
+    const next = Math.max(
+      low,
+      Math.min(high, exact ? (step % 1 ? n : Math.round(n)) : snap(n)),
+    );
     if (next === now[i]) return;
     now[i] = next;
     draw();
@@ -108,13 +111,13 @@ function slider(
     });
   });
 
-  // Typed values count when they press Enter or leave the field. Something that
-  // isn't a number puts the old one back.
+  // Typed values count when they press Enter or leave the field, and aren't rounded
+  // to a step: 159 is 159, but 159.50 is 160 when the steps are whole. Something that isn't a number puts the old one back.
   fields.forEach((field, i) => {
     const read = () => {
       const n = number(field.value);
       if (field.value !== format(now[i]) && !Number.isNaN(n)) {
-        set(i, n);
+        set(i, n, true);
         done([...now]);
       }
       field.value = format(now[i]);
@@ -139,8 +142,15 @@ function slider(
   /** Picks the handle for a press at `x`, and brings it there if it wasn't on
    *  one. */
   function take(x, target) {
-    const on = thumbs.indexOf(target.closest(".thumb"));
     const n = at(x);
+    let on = thumbs.indexOf(target.closest(".thumb"));
+    // Two handles close together cover each other. It's the one whose middle is
+    // closest, not the one that happens to lie on top.
+    if (on >= 0)
+      on = now.reduce(
+        (best, v, i) => (Math.abs(v - n) < Math.abs(now[best] - n) ? i : best),
+        on,
+      );
     held = on;
     off = on < 0 ? 0 : n - now[on];
     if (on < 0) {

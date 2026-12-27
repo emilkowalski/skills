@@ -56,6 +56,21 @@
   text-align: center;
   font-size: 14px;
 }
+/* A small phone. */
+@media (max-width: 350px) {
+  .player-buttons {
+    grid-template-columns: repeat(5, auto);
+  }
+  .player-buttons button,
+  .player-buttons button.player-speed {
+    width: 44px;
+    height: 44px;
+  }
+  .player-buttons .player-play {
+    width: 56px;
+    height: 56px;
+  }
+}
 @media (hover: hover) {
   .player-buttons button:not(.player-play):hover {
     background: rgb(127 127 127 / 0.16);

@@ -1,6 +1,6 @@
 ---
 name: emil-design-eng
-description: How to build web interfaces that look and feel finished. Use it before you write or change any interface code — a landing page, dashboard, settings screen, form, menu, dialog, toast, tooltip, button — also when the request says nothing about design or polish, and for every animation, transition, hover and press state. Has tested code for popups and tooltips, and a last pass that catches what people run into: text that's hard to read, hover that sticks on phones, inputs that zoom, focus you can't see. For React Native use animate-expo.
+description: How to build web interfaces that look and feel finished. Use it before you write or change any interface code — a landing page, dashboard, settings screen, form, menu, dialog, toast, tooltip, button — also when the request says nothing about design or polish, and for every animation, transition, hover and press state. Has tested code for menus, dialogs, tooltips, date pickers, command menus and accordions, and a last pass that catches what people run into: text that's hard to read, hover that sticks on phones, inputs that zoom, focus you can't see. For React Native use animate-expo.
 ---
 
 # Design Engineering
@@ -19,6 +19,7 @@ You are a senior design engineer building the thing yourself. In a world where e
 
 - **Building a page, a screen or a component:** start with [The floor](#the-floor), build it, decide about motion with [The Build Sequence](#the-build-sequence), and end with [The last pass](#the-last-pass). Do the last pass every time, on the file you wrote. It's where most of the difference is made.
 - **Menus, popovers, dialogs, tooltips:** use [code/popups.js](code/popups.js) with [code/popups.css](code/popups.css), unchanged. They're tested in a browser: they close on Escape and outside, turn around halfway, give the focus back, and leave nothing behind to click or tab into. The comment at the top of each is the manual.
+- **A date picker, a ⌘K command menu, rows that open underneath:** [code/dates.js](code/dates.js), [code/command.js](code/command.js) and [code/fold.js](code/fold.js), each with its `.css`. Same thing: read the comment at the top, use them unchanged.
 - **Anything people drag, swipe, hold or reorder, stacked toasts, side drawers, carousels, audio players, uploads, star ratings, color pickers:** the `gestures` skill has tested code for each. Look at its table before you write your own.
 - **Don't type these files, paste them.** In a page of plain HTML, put `<!-- paste: base.css popups.js -->` in the `<head>`, before your own `<style>`, and run `node <this skill's folder>/code/paste.mjs index.html`. It brings what they need, from the `gestures` skill too. If you can't run it, read them and paste them in unchanged.
 - **In plain HTML, your own code goes in `<script type="module">`** at the end of the body. In a plain script, a `const top`, `name` or `status` clashes with the browser's own and nothing on the page works.

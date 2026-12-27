@@ -3,7 +3,7 @@
 }
 .pad {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   border-radius: 12px;
   cursor: crosshair;
   touch-action: none;

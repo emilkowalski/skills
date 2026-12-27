@@ -8,16 +8,24 @@
  *   });
  *
  *   .canvas { position: relative; overflow: hidden; }   .note { position: absolute; left: 0; top: 0; }
- *   <div class="note" data-x="40" data-y="80" data-name="Buy film"> … </div>
+ *   <div class="note" data-name="Buy film"> … </div>
+ *   Saved before: <div class="note" data-x="40" data-y="80" data-z="3" …>
  *
  * - data-x and data-y are its place in px. It keeps them up to date, as well as
  *   data-z, the order they lie in. What you touch comes to the front.
+ * - Don't make up places. Without data-x and data-y each one gets a free spot on
+ *   any screen: do that for the ones you start with and for new ones. Places you
+ *   pick yourself, or fractions of the width, end up as a pile on a phone.
  * - They can't get lost: they stay inside the canvas, also when it gets smaller.
  * - Keys, on an item: arrows move it by 8px, with Shift by 1, Delete calls
  *   `removed`. Text you can edit inside it works like normal.
+ * - `bin: element` is a place to throw things away: drop one on it, or fling it that
+ *   way. It flies in, and then `removed` is called. Offer Undo there: put the same
+ *   element back with `canvas.append(el)`. The bin has data-over while one is above it. Put
+ *   it inside the canvas, or what flies there is cut off at the edge.
  * - Items added later work too. The one you hold has data-lifted.
  */
-function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
+function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
   const ready = new WeakSet();
   const all = () => [...canvas.querySelectorAll(`:scope > ${items}`)];
   const front = (el) => {
@@ -35,8 +43,115 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
     return [Math.max(0, Math.min(r.x, x)), Math.max(0, Math.min(r.y, y))];
   };
 
+  // The place where it covers the others the least, looking from the top.
+  function spot(el, others) {
+    const r = room(el);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const gap = 12;
+    const boxes = others.map((o) => ({
+      x: Number(o.dataset.x) || 0,
+      y: Number(o.dataset.y) || 0,
+      w: o.offsetWidth,
+      h: o.offsetHeight,
+    }));
+    let best = null;
+    for (let y = Math.min(gap, r.y); y <= r.y; y += 12)
+      for (let x = Math.min(gap, r.x); x <= r.x; x += 12) {
+        let covers = 0;
+        for (const b of boxes)
+          covers +=
+            Math.max(0, Math.min(x + w, b.x + b.w) - Math.max(x, b.x) + gap) *
+            Math.max(0, Math.min(y + h, b.y + b.h) - Math.max(y, b.y) + gap);
+        if (!best || covers < best.covers) best = { x, y, covers };
+        if (!covers) return best;
+      }
+    return best ?? { x: 0, y: 0 };
+  }
+  // Where people put them. When the window gets narrow and wide again, they go
+  // back there.
+  const wanted = new WeakMap();
+  const want = (el) => {
+    const { x, y } = el.dataset;
+    if (x && y) wanted.set(el, [Number(x), Number(y)]);
+  };
+  // The ones that fit keep their place. The rest goes around them.
+  function settle(els) {
+    const homeless = els.filter((el) => {
+      const r = room(el);
+      const [x, y] = wanted.get(el) ?? [Infinity, Infinity];
+      if (x > r.x || y > r.y) return true;
+      el.dataset.x = x;
+      el.dataset.y = y;
+    });
+    const placed = all().filter((el) => !homeless.includes(el));
+    for (const el of homeless) {
+      const { x, y } = spot(el, placed);
+      el.dataset.x = x;
+      el.dataset.y = y;
+      placed.push(el);
+    }
+  }
+
+  /** Is it over the bin, or on its way there? */
+  function binned(el, vx, vy) {
+    if (!bin) return false;
+    const a = el.getBoundingClientRect();
+    const b = bin.getBoundingClientRect();
+    const x = a.left + a.width / 2;
+    const y = a.top + a.height / 2;
+    const near = (px, py, more) =>
+      px > b.left - more &&
+      px < b.right + more &&
+      py > b.top - more &&
+      py < b.bottom + more;
+    const over =
+      near(x, y, 16) ||
+      (a.left < b.right - 12 &&
+        a.right > b.left + 12 &&
+        a.top < b.bottom - 12 &&
+        a.bottom > b.top + 12);
+    if (over || Math.hypot(vx, vy) < 500) return over;
+    // Where it would come by in the next moment. Nobody aims that well, so close is
+    // enough, and from further away a bit more so.
+    for (let t = 0; t < 0.6; t += 0.02)
+      if (near(x + vx * t, y + vy * t, 40 + t * 120)) return true;
+    return false;
+  }
+  function toss(el, vx, vy) {
+    const a = el.getBoundingClientRect();
+    const b = bin.getBoundingClientRect();
+    const x = b.left + b.width / 2 - (a.left + a.width / 2);
+    const y = b.top + b.height / 2 - (a.top + a.height / 2);
+    const far = Math.hypot(x, y);
+    const time = Math.max(
+      160,
+      Math.min(420, (far / Math.max(900, Math.hypot(vx, vy))) * 1000),
+    );
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.style.pointerEvents = "none";
+    el.style.zIndex = 9999;
+    const [x0, y0] = [Number(el.dataset.x), Number(el.dataset.y)];
+    const to = (k, s) =>
+      `translate(${x0 + x * k}px, ${y0 + y * k}px) scale(${s})`;
+    const fly = el.animate(
+      calm
+        ? { opacity: [1, 0] }
+        : [
+            { transform: to(0, 1), opacity: 1 },
+            { transform: to(0.7, 0.6), opacity: 1, offset: 0.7 },
+            { transform: to(1, 0.1), opacity: 0 },
+          ],
+      { duration: calm ? 150 : time, easing: "linear", fill: "forwards" },
+    );
+    return fly.finished.then(() => {
+      fly.cancel();
+      el.style.pointerEvents = "";
+      el.style.zIndex = el.dataset.z ?? "";
+    });
+  }
+
   function attach(el) {
-    if (ready.has(el)) return;
     ready.add(el);
     el.tabIndex = 0;
     if (!el.hasAttribute("role")) el.setAttribute("role", "group");
@@ -52,6 +167,7 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
     };
     const place = () => [Number(el.dataset.x) || 0, Number(el.dataset.y) || 0];
     const tell = () => {
+      want(el);
       const [x, y] = place();
       changed(el, { x, y, z: Number(el.dataset.z) || 0 });
     };
@@ -79,9 +195,18 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
       move({ x, y }) {
         const r = room(el);
         draw(rubber(x, 0, r.x, 80), rubber(y, 0, r.y, 80));
+        bin?.toggleAttribute("data-over", binned(el, 0, 0));
       },
-      end({ x, y, cancelled }) {
+      end({ x, y, vx, vy, cancelled }) {
         el.removeAttribute("data-lifted");
+        bin?.removeAttribute("data-over");
+        if (!cancelled && binned(el, vx, vy)) {
+          return toss(el, vx, vy).then(() => {
+            // Back where it came from, for an Undo.
+            draw(...a);
+            removed?.(el);
+          });
+        }
         const from = place();
         // It stays where it was let go, also when that was quick. Only from past
         // an edge it comes back.
@@ -91,6 +216,7 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
         glide.set(0);
         a = from;
         glide.to(1);
+        wanted.set(el, b.map(Math.round));
         changed(el, {
           x: Math.round(b[0]),
           y: Math.round(b[1]),
@@ -119,12 +245,36 @@ function free(canvas, { items = "*", changed = () => {}, removed } = {}) {
       }
     });
     el.__keep = () => draw(...keep(el, ...place()));
+    // A mouse on text you can edit starts selecting it. Here it drags, and only a
+    // click goes into the text, at that spot.
+    const text = (e) => {
+      const t = e.target.closest?.("[contenteditable]");
+      return t && !t.matches(":focus") ? t : null;
+    };
+    el.addEventListener("mousedown", (e) => text(e) && e.preventDefault());
+    el.addEventListener("click", (e) => {
+      const t = text(e);
+      if (!t) return;
+      t.focus({ preventScroll: true });
+      const at = document.caretPositionFromPoint?.(e.clientX, e.clientY);
+      if (at && t.contains(at.offsetNode))
+        getSelection().collapse(at.offsetNode, at.offset);
+    });
   }
-  all().forEach(attach);
-  new MutationObserver(() => all().forEach(attach)).observe(canvas, {
-    childList: true,
-  });
-  new ResizeObserver(() => all().forEach((el) => el.__keep?.())).observe(
-    canvas,
-  );
+  const found = () => {
+    const els = all().filter((el) => !ready.has(el));
+    els.forEach(want);
+    settle(els);
+    els.forEach(attach);
+  };
+  found();
+  new MutationObserver(found).observe(canvas, { childList: true });
+  new ResizeObserver(() => {
+    // Not while someone types: the keyboard of a phone makes it smaller too.
+    if (canvas.contains(document.activeElement?.closest("[contenteditable]")))
+      return;
+    const els = all().filter((el) => !el.matches("[data-lifted]"));
+    settle(els);
+    els.forEach((el) => el.__keep?.());
+  }).observe(canvas);
 }

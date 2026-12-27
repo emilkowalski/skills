@@ -1,0 +1,39 @@
+.cells {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 2px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.cells button {
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cells-off, rgb(127 127 127 / 0.16));
+  transition: none;
+  transform: none;
+}
+.cells button[aria-pressed="true"] {
+  background: var(--cells-on, #15803d);
+}
+.cells button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.cells button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .cells:not([data-painting]) button:not(:disabled):hover {
+    box-shadow: inset 0 0 0 2px var(--cells-on, #15803d);
+  }
+}
+@media (pointer: coarse) {
+  .cells button {
+    height: 44px;
+  }
+}

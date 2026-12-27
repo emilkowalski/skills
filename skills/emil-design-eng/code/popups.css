@@ -23,6 +23,12 @@ dialog {
   margin: 0;
   transform-origin: var(--origin, top left); /* popup.js sets it */
 }
+/* Also when your own class gives it a display: grid. Otherwise it stays there,
+   invisible, and catches every click. It still fades out first. */
+[popover]:not(:popover-open),
+dialog:not([open]) {
+  display: none !important;
+}
 [popover]:popover-open,
 dialog[open] {
   opacity: 1;

@@ -382,6 +382,16 @@ function probe(phone) {
         out.push(`An iPhone zooms in on it, text under 16px: ${name(el)}`);
     }
   }
+  /* Closed, but still there. */
+  for (const el of document.querySelectorAll("[popover], dialog"))
+    if (
+      !el.matches(":popover-open, [open]") &&
+      getComputedStyle(el).display !== "none" &&
+      getComputedStyle(el).pointerEvents !== "none"
+    )
+      out.push(
+        `${name(el)} is closed but still catches clicks: your CSS gives it a display. Put that on :popover-open or [open]`,
+      );
   /* Something lying over a control. */
   for (const el of all.filter((n) =>
     n.matches("button, a[href], input, select"),

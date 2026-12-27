@@ -74,15 +74,24 @@ function picker(
     return true;
   }
   // It follows while you type, as soon as it's a color.
+  // Three digits only count when they're done, or typing #12345 shows #112233.
+  let was = "";
   field.addEventListener("input", () => {
-    if (/^#?([\da-f]{3}|[\da-f]{6})$/i.test(field.value.trim()))
+    say.textContent = "";
+    if (/^#?[\da-f]{6}$/i.test(field.value.trim()))
       set(field.value.trim(), true);
   });
-  field.addEventListener("focus", () => field.select());
+  field.addEventListener("focus", () => {
+    was = hex;
+    field.select();
+  });
   field.addEventListener("blur", () => {
-    say.textContent = fromHex(field.value.trim())
-      ? ""
-      : `“${field.value}” isn’t a hex color, so it’s still ${hex}.`;
+    const typed = field.value.trim();
+    if (!fromHex(typed)) {
+      set(was, hex !== was);
+      say.textContent = `“${typed}” isn’t a hex color, so it’s still ${was}.`;
+    } else if (typed.toLowerCase().replace("#", "") !== hex.slice(1))
+      set(typed, true);
     field.value = hex;
   });
   field.addEventListener("keydown", (e) => e.key === "Enter" && field.blur());
