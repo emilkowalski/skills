@@ -687,7 +687,9 @@ async function visit([name, width, height, phone]) {
         window.__quiet =
           el.matches(
             ":disabled, [aria-disabled=true], [aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current]:not([aria-current=false]), [download], [type=submit], label *, [href='#'], [href='#top']",
-          ) || !!document.querySelector("canvas, audio, video");
+          ) ||
+          getComputedStyle(el).cursor === "grab" || // a handle is for dragging
+          !!document.querySelector("canvas, audio, video");
       }, thing.id);
       await click();
       await wait(320);
