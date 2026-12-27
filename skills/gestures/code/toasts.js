@@ -33,7 +33,6 @@ const toasts = (() => {
       const next = on || list.matches(":hover, :focus-within");
       if (next === open) return;
       open = next;
-      items.forEach((t) => (open ? t.pause() : t.resume()));
       layout();
     };
     list.addEventListener(
@@ -54,10 +53,17 @@ const toasts = (() => {
     });
     // A hidden tab doesn't count: nobody saw it.
     document.addEventListener("visibilitychange", () =>
-      items.forEach((t) => (document.hidden || open ? t.pause() : t.resume())),
+      clocks(),
     );
     return list;
   }
+
+  /** Only the one in front is read, so only its time runs. The ones behind it
+   *  wait, and then get at least two seconds of their own. */
+  const clocks = () =>
+    items.forEach((t, i) =>
+      i || open || document.hidden ? t.pause() : t.resume(),
+    );
 
   /** Every toast's place follows from its position in the stack. CSS does the
    *  moving, so a new one arriving just gives the others a new target. */
@@ -84,6 +90,7 @@ const toasts = (() => {
       t.el.inert = !shown || (!open && i > 0);
       if (shown) y += t.height + GAP;
     });
+    clocks();
     // One area to point at, so it doesn't close in the gaps between them.
     list.style.height = `${open ? y - GAP : front}px`;
   }
@@ -132,14 +139,13 @@ const toasts = (() => {
       resume() {
         if (timer || rest === Infinity || !items.includes(t)) return;
         since = performance.now();
-        timer = setTimeout(() => t.close(), Math.max(rest, 800));
+        timer = setTimeout(() => t.close(), Math.max(rest, Math.min(time, 2000)));
       },
       update(next, more = {}) {
         label.textContent = next;
         if ("time" in more) {
           t.pause();
-          rest = more.time;
-          if (!open) t.resume();
+          rest = time = more.time;
         }
         t.height = body.offsetHeight;
         layout();
@@ -169,7 +175,6 @@ const toasts = (() => {
     box().prepend(el);
     t.height = body.offsetHeight;
     layout();
-    if (!open && !document.hidden) t.resume();
 
     // It leaves the way it came, or to either side.
     const place = { x: 0, y: 0 };
@@ -219,7 +224,7 @@ const toasts = (() => {
         from.y = place.y;
         back.set(1);
         back.to(0).then((arrived) => arrived && at(0, 0));
-        if (!open) t.resume();
+        clocks();
       },
     });
     return t;

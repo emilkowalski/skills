@@ -41,7 +41,16 @@ function day(
       hour: "numeric",
       minute: "2-digit",
     });
-  const span = (e) => `${time(e.start)} – ${time(e.end)}`;
+  // "10:30 – 11:45 AM", with the AM only once if it's the same.
+  const range = new Intl.DateTimeFormat([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const span = (e) =>
+    range.formatRange(
+      new Date(2024, 0, 1, 0, e.start),
+      new Date(2024, 0, 1, 0, e.end),
+    );
   const snap = (m) => Math.round(m / step) * step;
   const keep = (m) => Math.max(low, Math.min(high, m));
 
@@ -96,6 +105,7 @@ function day(
       b.toggleAttribute("data-short", e.end - e.start < 45);
       b.querySelector("b").textContent = e.title || "New event";
       b.querySelector("span").textContent = span(e);
+      b.querySelector("span + span").textContent = time(e.start);
       b.setAttribute("aria-label", `${e.title || "New event"}, ${span(e)}`);
       area.append(b); // so Tab goes through the day in order
     }
@@ -240,7 +250,7 @@ function day(
       "aria-description",
       "Up and down move it, with Shift they change its end",
     );
-    b.innerHTML = "<b></b> <span></span><i class='day-grip'></i>";
+    b.innerHTML = "<b></b> <span></span><span></span><i class='day-grip'></i>";
     blocks.set(e, b);
     const copy = () => list.map((o) => ({ ...o }));
     let before;

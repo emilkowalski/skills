@@ -38,6 +38,7 @@
 }
 .day-event {
   position: absolute;
+  container-type: inline-size;
   padding: 5px 8px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--event) 16%, var(--day-bg, #fff));
@@ -71,6 +72,18 @@
 }
 .day-event[data-short] span {
   flex: none;
+}
+/* Next to others on a phone there's room for one time, not two. */
+.day-event span + span {
+  display: none;
+}
+@container (max-width: 170px) {
+  .day-event span {
+    display: none;
+  }
+  .day-event span + span {
+    display: block;
+  }
 }
 .day-event[data-lifted] {
   z-index: 2;
