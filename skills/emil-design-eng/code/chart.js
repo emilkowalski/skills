@@ -20,6 +20,9 @@
  *   `full: (point) => "Tuesday, December 1"` is what the box says, if a label is short.
  * - A tap shows a day and leaves it there. Another tap beside the chart puts it away.
  * - The scale starts at 0, so twice as high is twice as much. `from` sets another start.
+ * - `range: ({ from, to }) => …` lets people drag over a part of it, with a mouse or a
+ *   finger, or Shift and the arrow keys: from and to are points, and null when it's put
+ *   away again. Show what happened in between next to the chart.
  * - Colors: --chart, and --chart-before for the period before.
  */
 function chart(
@@ -34,6 +37,7 @@ function chart(
     compare = null,
     names = ["Now", "Before"],
     from = 0,
+    range = null,
   },
 ) {
   const NS = "http://www.w3.org/2000/svg";
@@ -184,6 +188,7 @@ function chart(
       );
     svg.append(cross, ...dots);
     mark(at);
+    shade();
   }
 
   function mark(i) {
@@ -237,6 +242,27 @@ function chart(
     tip.style.left = `${Math.max(0, Math.min(wide - w, left))}px`;
     tip.style.top = `${up + Math.max(0, Math.min(box.top + box.height - tip.offsetHeight, high))}px`;
   }
+  /* A part of it, from one point to another. */
+  let part = null; // [start, end], in the order it was dragged
+  const area = make("rect", { class: "chart-range", rx: 4 });
+  function shade() {
+    if (!part) return area.remove();
+    const [a, b] = [...part].sort((m, n) => m - n);
+    const half = kind === "bars" ? slot() / 2 : 0;
+    area.setAttribute("x", x(a) - half);
+    area.setAttribute("width", Math.max(2, x(b) - x(a) + half * 2));
+    area.setAttribute("y", box.top);
+    area.setAttribute("height", box.height);
+    svg.prepend(area);
+  }
+  function select(next) {
+    if (String(next) === String(part)) return;
+    part = next;
+    shade();
+    if (!next) return range({ from: null, to: null });
+    const [a, b] = [...next].sort((m, n) => m - n);
+    range({ from: points[a], to: points[b] });
+  }
   function closest(e) {
     const px = e.clientX - svg.getBoundingClientRect().left;
     const i =
@@ -253,7 +279,19 @@ function chart(
         return;
       const i = closest(e);
       if (i !== at) mark(i);
+      if (!range || e.button > 0) return;
+      if (type === "pointerdown") {
+        if (e.pointerType === "mouse") hit.setPointerCapture(e.pointerId);
+        first = e.shiftKey && part ? part[0] : i;
+        fresh = true;
+      } else if (e.buttons && first !== null && (i !== first || !fresh)) {
+        fresh = false;
+        select([first, i]);
+      }
     });
+  let first = null;
+  let fresh = false; // pressed, and not dragged yet
+  hit.addEventListener("click", () => range && fresh && select(null));
   hit.addEventListener("pointerleave", (e) => {
     if (e.pointerType === "mouse" && document.activeElement !== hit) mark(-1);
   });
@@ -277,10 +315,15 @@ function chart(
       Home: 0,
       End: last,
     }[e.key];
-    if (e.key === "Escape" && at >= 0) return mark(-1);
+    if (e.key === "Escape" && (at >= 0 || part)) {
+      if (part) select(null);
+      return mark(-1);
+    }
     if (to === undefined) return;
     e.preventDefault();
-    mark(Math.max(0, Math.min(last, to)));
+    const i = Math.max(0, Math.min(last, to));
+    if (range) select(e.shiftKey ? [part?.[0] ?? now, i] : null);
+    mark(i);
   });
 
   new ResizeObserver(draw).observe(svg);
@@ -290,6 +333,7 @@ function chart(
       points = next;
       compare = before;
       at = -1;
+      if (part) select(null);
       draw();
     },
   };

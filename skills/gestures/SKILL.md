@@ -69,6 +69,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Equalizer, focus point, anything in two directions | `pad.js` | `pad(square, { x, y, changed })` |
 | Round knob, dial | `knob.js` | `knob(el, { min, max, value })` |
 | Wheel picker for a time, date or amount | `wheel.js` | `wheel(el, { values, value, label, loop })` |
+| Number with − and +, hold to go faster: guests, quantity | `stepper.js` | `stepper(el, { label, value, min, max, changed })` |
 | Drag on a label to change a number | `scrub.js` | `scrub(label, input, { step })` |
 | Signature, drawing | `sign.js` | `sign(box, { color, changed })` |
 | Star rating | `stars.js` | `stars(el, { value, changed })` |
@@ -91,7 +92,7 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 | Menus, popovers, dialogs, tooltips | `popups.js` | `popup(button, panel, { menu: true })`, `tooltips()` |
 | Date picker, a stay with prices, a date range | `dates.js` | `dates(el, { nights, off, note, changed })` |
 | Command menu, ⌘K, quick switcher | `command.js` | `command(items, { button, placeholder })` |
-| Charts, lines or bars, with values on hover and tap | `chart.js` | `chart(el, { label, points, kind, format })` |
+| Charts, lines or bars, with values on hover and tap, or a part you select by dragging | `chart.js` | `chart(el, { label, points, kind, format, range })` |
 | Rows that open underneath, questions and answers | `fold.js` | `fold(list, { one, row, changed })` |
 
 **In React**, copy the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.

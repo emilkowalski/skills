@@ -1,0 +1,52 @@
+/* Needs base.css. --stepper-size is how high it is, --stepper-line the border. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: var(--stepper-size, 44px);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px
+    var(--stepper-line, color-mix(in oklab, currentColor 18%, transparent));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: var(--stepper-size, 44px);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.stepper button svg {
+  transition: scale 120ms ease-out;
+}
+.stepper button:active:not([aria-disabled="true"]) svg {
+  scale: 0.85;
+}
+@media (hover: hover) {
+  .stepper button:hover:not([aria-disabled="true"]) {
+    background: color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.stepper button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+.stepper input {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, 1em);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

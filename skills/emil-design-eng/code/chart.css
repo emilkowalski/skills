@@ -105,3 +105,6 @@
 .chart-legend span + span::before {
   border-top: 2px dashed var(--chart-before, #8a8a8a);
 }
+.chart-range {
+  fill: color-mix(in oklab, var(--chart, #2563eb) 14%, transparent);
+}
