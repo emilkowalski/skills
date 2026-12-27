@@ -201,7 +201,8 @@ function sheet(
       open(order[Math.min(next, order.length - 1)]);
     };
     grip.addEventListener("keydown", (e) => {
-      const by = { ArrowUp: 1, ArrowDown: -1, Enter: 1, " ": 1 }[e.key];
+      const press = highest() ? -1 : 1; // up, and then down again
+      const by = { ArrowUp: 1, ArrowDown: -1, Enter: press, " ": press }[e.key];
       if (!by) return;
       e.preventDefault();
       step(by);

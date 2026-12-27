@@ -2,6 +2,11 @@
 html {
   overflow-x: clip;
 }
+@media (pointer: coarse) {
+  body {
+    overflow-x: clip;
+  }
+}
 .handles-item {
   position: absolute;
   translate: -50% -50%;

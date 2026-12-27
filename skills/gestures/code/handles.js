@@ -19,6 +19,8 @@
  * - Turning stops at every 45° for a moment, and shows the angle. With Shift, every 15°.
  * - Keys: arrows move it, with Shift by a pixel, Delete removes it. Tab goes to its
  *   handles, where the arrows turn and resize.
+ * - Let the tray wrap (`flex-wrap: wrap`) and don't make it scroll: then a finger can drag
+ *   one out in every direction.
  * - The frame lies over the card, not in it, so leave 48px free under the card.
  */
 function handles(

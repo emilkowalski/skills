@@ -49,8 +49,12 @@ html:has(.stories[open]) {
   overflow: hidden;
 }
 .story {
-  position: absolute;
-  inset: 0;
+  /* Always the whole screen, also with a class of yours that lays out something else. */
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
   overflow: hidden;
   visibility: hidden;
 }
