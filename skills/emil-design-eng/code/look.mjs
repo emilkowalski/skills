@@ -6,6 +6,12 @@
  *
  *   node look.mjs index.html          // or http://localhost:3000/settings
  *
+ * Or it does what somebody would do there, and tells you after every step what
+ * changed on the page. On a phone, or with --wide on a computer:
+ *
+ *   node look.mjs index.html --do "press Skip a week; press Confirm; type Email: ada@example.com;
+ *     key Enter; drag Harbor Road to Old Mill; drag Volume by 80,0; scroll 600; reload; picture"
+ *
  * Needs Node 22 and Chrome, and installs nothing. CHROME=<path> if it can't find
  * it. What it lists are things to look at: most are mistakes, some may be meant.
  */
@@ -17,7 +23,9 @@ import { pathToFileURL } from "node:url";
 
 const target = process.argv[2];
 if (!target) {
-  console.log("node look.mjs <file or URL>");
+  console.log(
+    'node look.mjs <file or URL> [--do "press Save; reload"] [--wide]',
+  );
   process.exit(1);
 }
 const url = /^https?:/.test(target)
@@ -224,6 +232,265 @@ async function open(name, width, height, phone) {
     },
   };
   return page;
+}
+
+/* ------------------------------ A visit -------------------------------- */
+
+/** Every line of text somebody could see, and if it's on the screen now. */
+function reading() {
+  const out = [];
+  const add = (el, text) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return; // for screen readers
+    const x = Math.max(0, Math.min(innerWidth - 1, r.left + r.width / 2));
+    const y = r.top + r.height / 2;
+    const top = y > 0 && y < innerHeight && document.elementFromPoint(x, y);
+    const there =
+      !!top && (el.contains(top) || top.contains(el) || !top.closest("dialog"));
+    out.push([text.replace(/\s+/g, " ").trim().slice(0, 120), there]);
+  };
+  const walk = (el) => {
+    if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(el.tagName)) return;
+    if (
+      !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+      return;
+    if (el.matches("input, textarea, select")) {
+      const text = /checkbox|radio/.test(el.type)
+        ? el.checked && "on"
+        : el.selectedOptions?.[0]?.text || el.value;
+      const words = [...(el.labels?.[0]?.childNodes ?? [])]
+        .filter((n) => !n.contains(el))
+        .map((n) => n.textContent)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const label = el.ariaLabel || words || el.placeholder;
+      if (text) add(el, `[${(label || "field").trim()}: ${text}]`);
+      return;
+    }
+    const own = [...el.childNodes]
+      .filter((n) => n.nodeType === 3 && n.data.trim())
+      .map((n) => n.data);
+    if (own.length) add(el, el.children.length ? own.join(" ") : el.innerText);
+    for (const c of el.children) walk(c);
+  };
+  walk(document.body);
+  return out;
+}
+/** The best thing for a name: a label, a text, or a part of one. */
+function named(text, field) {
+  const want = text.toLowerCase();
+  const say = (el) =>
+    [
+      el.ariaLabel,
+      el.labels?.[0]?.textContent,
+      el.innerText,
+      el.placeholder,
+      el.title,
+    ]
+      .filter(Boolean)
+      .map((t) => t.replace(/\s+/g, " ").trim().toLowerCase());
+  const inside = document.querySelector("dialog:modal") ?? document;
+  const seen = (el) =>
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !el.closest("[inert]");
+  const all = [
+    ...inside.querySelectorAll(
+      field
+        ? "input, textarea, select, [contenteditable]"
+        : "button, a, input, select, summary, label, [role], [tabindex]",
+    ),
+    ...(field ? [] : inside.querySelectorAll("*")),
+  ].filter(seen);
+  const el =
+    all.find((e) => say(e).includes(want)) ??
+    all.find((e) => say(e).some((t) => t.startsWith(want))) ??
+    all
+      .filter((e) => say(e).some((t) => t.includes(want)))
+      .sort((a, b) => a.textContent.length - b.textContent.length)[0];
+  if (!el) return null;
+  let r = el.getBoundingClientRect();
+  let far = false;
+  if (r.top < 0 || r.bottom > innerHeight) {
+    far = true;
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    r = el.getBoundingClientRect();
+  }
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const top = document.elementFromPoint(x, y);
+  const over =
+    top && !el.contains(top) && !top.contains(el)
+      ? top.textContent.trim().replace(/\s+/g, " ").slice(0, 40) || top.tagName
+      : null;
+  if (field) {
+    el.focus();
+    el.select?.();
+  }
+  return { x, y, far, over };
+}
+/** Does what a visitor would do, and says what they'd see. */
+async function act(todo, wide) {
+  const page = await open(
+    "visit",
+    ...(wide ? [1280, 800, false] : [390, 780, true]),
+  );
+  const finger = (type, x, y) =>
+    wide
+      ? page.cdp("Input.dispatchMouseEvent", {
+          type: {
+            down: "mousePressed",
+            move: "mouseMoved",
+            up: "mouseReleased",
+          }[type],
+          x,
+          y,
+          button: "left",
+          buttons: type === "up" ? 0 : 1,
+          clickCount: 1,
+        })
+      : page.cdp("Input.dispatchTouchEvent", {
+          type: { down: "touchStart", move: "touchMove", up: "touchEnd" }[type],
+          touchPoints: type === "up" ? [] : [{ x, y }],
+        });
+  let shots = 0;
+  let before = (await page.run(reading)) ?? [];
+  console.log(
+    `What they see first${wide ? "" : ", on a phone"}:\n  ${before
+      .filter((l) => l[1])
+      .map((l) => l[0])
+      .join("\n  ")}\n`,
+  );
+  for (const [i, step] of todo.entries()) {
+    const [, verb, rest] = step.match(/^(\w+)\s*(.*)$/s) ?? [];
+    const notes = [];
+    const from = await page.run(() => scrollY);
+    const find = async (text, field) => {
+      const at = await page.run(named, text, field);
+      if (!at) notes.push(`There's no “${text}” to see`);
+      if (at?.far) notes.push(`They had to scroll to “${text}”`);
+      if (at?.over) notes.push(`“${at.over}” lies over “${text}”`);
+      return at;
+    };
+    page.doing(step);
+    if (verb === "press" || verb === "tap" || verb === "click") {
+      const at = await find(rest);
+      if (at) {
+        await finger("down", at.x, at.y);
+        await wait(60);
+        await finger("up", at.x, at.y);
+      }
+    } else if (verb === "type") {
+      const [, label, text] = rest.match(/^(.*?):\s*(.*)$/s) ?? [, null, rest];
+      if (label === null || (await find(label, true)))
+        await page.cdp("Input.insertText", { text });
+    } else if (verb === "key") {
+      const parts = rest.split("+");
+      const key = parts.pop() || "+";
+      const mods = { alt: 1, ctrl: 2, control: 2, meta: 4, cmd: 4, shift: 8 };
+      const flags = parts.reduce((n, p) => n | (mods[p.toLowerCase()] ?? 0), 0);
+      const codes = {
+        Enter: 13,
+        Tab: 9,
+        Escape: 27,
+        Space: 32,
+        Backspace: 8,
+        Delete: 46,
+        ArrowLeft: 37,
+        ArrowUp: 38,
+        ArrowRight: 39,
+        ArrowDown: 40,
+        Home: 36,
+        End: 35,
+      };
+      const text = { Enter: "\r", Space: " " }[key];
+      for (const type of ["keyDown", "keyUp"])
+        await page.cdp("Input.dispatchKeyEvent", {
+          type,
+          key: key === "Space" ? " " : key,
+          code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+          windowsVirtualKeyCode: codes[key] ?? key.toUpperCase().charCodeAt(0),
+          modifiers: flags,
+          ...(type === "keyDown" && !flags
+            ? { text: text ?? (key.length === 1 ? key : undefined) }
+            : {}),
+        });
+    } else if (verb === "drag") {
+      const [, what, to, dx, dy] =
+        rest.match(/^(.*?)\s+(?:to\s+(.+)|by\s+(-?\d+)\s*,\s*(-?\d+))$/) ?? [];
+      const at = what && (await find(what));
+      const goal =
+        at &&
+        (to ? await find(to) : { x: at.x + Number(dx), y: at.y + Number(dy) });
+      if (goal) {
+        await finger("down", at.x, at.y);
+        await wait(80);
+        for (let k = 1; k <= 16; k++) {
+          await finger(
+            "move",
+            at.x + ((goal.x - at.x) * k) / 16,
+            at.y + ((goal.y - at.y) * k) / 16,
+          );
+          await wait(20);
+        }
+        await wait(120);
+        await finger("up", goal.x, goal.y);
+      }
+    } else if (verb === "scroll")
+      await page.run(
+        (n) => scrollBy({ top: n, behavior: "instant" }),
+        Number(rest) || 400,
+      );
+    else if (verb === "reload") await page.load();
+    else if (verb === "wait") await wait(Math.min(5000, Number(rest) || 1000));
+    else if (verb === "picture") {
+      const file = `visit-${++shots}.png`;
+      await page.picture(file);
+      notes.push(join(pictures, file));
+    } else
+      notes.push(
+        "No such step. There's press, type, key, drag, scroll, reload, wait and picture",
+      );
+    await wait(600);
+    const after = (await page.run(reading)) ?? [];
+    const count = (list, text) => list.filter((l) => l[0] === text).length;
+    const only = (a, b) =>
+      a.filter(
+        (l, k) =>
+          count(a.slice(0, k + 1), l[0]) > count(b, l[0]) &&
+          count(a, l[0]) > count(b, l[0]),
+      );
+    const fresh = only(after, before);
+    const gone = only(before, after);
+    const now = await page.run(() => [
+      scrollY,
+      document.activeElement && document.activeElement !== document.body
+        ? (
+            document.activeElement.ariaLabel ||
+            document.activeElement.labels?.[0]?.textContent ||
+            document.activeElement.innerText ||
+            document.activeElement.tagName
+          )
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 40)
+        : "",
+    ]);
+    console.log(`${i + 1}. ${step}`);
+    for (const n of notes) console.log(`   ! ${n}`);
+    for (const [text] of gone.slice(0, 12)) console.log(`   - ${text}`);
+    for (const [text, there] of fresh.slice(0, 24))
+      console.log(`   + ${text}${there ? "" : "   (off the screen)"}`);
+    if (!fresh.length && !gone.length && !notes.length)
+      console.log("   No text changed");
+    if (now && Math.abs(now[0] - from) > 4)
+      console.log(`   The page went from ${from} to ${now[0]}px`);
+    if (now?.[1]) console.log(`   The focus is on “${now[1]}”`);
+    before = after;
+  }
+  for (const [, what] of found) console.log(`! ${what}`);
+  await page.close();
 }
 
 /* ----------------------------- In the page ------------------------------ */
@@ -1231,6 +1498,17 @@ async function visit([name, width, height, phone]) {
   await page.close();
 }
 
+const steps = process.argv[process.argv.indexOf("--do") + 1];
+if (process.argv.includes("--do")) {
+  await act(
+    (steps ?? "")
+      .split(/[;\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    process.argv.includes("--wide"),
+  );
+  quit(0);
+}
 for (const view of views) {
   try {
     await visit(view);

@@ -64,7 +64,11 @@ Start with [code/base.css](code/base.css), before your own CSS, or check that th
 - **A dialog starts fresh when it opens**: the right title and an empty form for what they pressed, not the thank-you from last time. It starts on the heading (`tabindex="-1" autofocus`) or on the first field, never on the button that does it: Enter pressed twice would confirm something nobody read. If it scrolls, the focus is inside the part that scrolls, or Page Down does nothing.
 - **An error is gone as soon as it's right again**, also when two fields decide it together, like a start and an end.
 - **A link to a section shows its heading.** With a bar that stays at the top: `scroll-margin-top` on every section, as high as the bar is on a phone, plus 16px.
-- **No brackets and no drafts.** "[Studio name]" or "numbers to be confirmed" isn't a page. Invent a name and a number that fit, and say in your reply which ones to replace.
+- **No brackets, no drafts, no notes to the owner.** "[Studio name]", "numbers to be confirmed" or "add your address here" isn't a page. Invent a name, a number and an address that fit, and say in your reply which ones to replace.
+- **A visitor has what they need to go on**: the address to send it to, the date and the start time, the unit next to a number, the price with what it's for.
+- **Opening the next one starts at its top.** Next, another item in a list, or another step: scroll to its title and put the focus there, also when they were at the end of the last one.
+- **What they typed never changes silently.** 125 doesn't become 100, and 72 doesn't become 70. Leave it there and say next to it what the limit is.
+- **A switch that's on does something.** An alert nobody receives, or a filter that finds nothing, says so and isn't counted as on.
 - **If it's about sound, you can hear it.** Every example of a sound designer or a podcast plays something, made with the Web Audio API when there's no file.
 - **What's shortened in a row is whole somewhere.** A query, an address or a title that ends in "…" is there in full once it's open.
 - **What people make or set is still there after a reload.** Save it in `localStorage`, in a `try`, when there's no server.
@@ -227,6 +231,14 @@ node <this skill's folder>/code/look.mjs index.html      # or http://localhost:3
 ```
 
 Fix every line it prints, unless it's meant that way. Then **open the pictures it saved and look at them**, the phone ones first, as if somebody else made this. Is anything cut off, crowded, empty, or out of line? Is the most important thing the first thing you see? Fix that too, and run it again until there's nothing left.
+
+**Then use it like the person it's for.** Write down what they come to do there, eight to twelve steps, with a change of mind, one mistake, doing it twice and a reload. This does it on a phone (`--wide` for a computer) and prints what the page says after every step:
+
+```bash
+node <this skill's folder>/code/look.mjs index.html --do "press Skip a week; press Confirm; type Email: ada@example.com; key Enter; press Undo; reload"
+```
+
+There's also `drag A to B`, `drag A by 0,-120`, `scroll 600`, `wait 1000` and `picture`. Read it as that person. Is every sentence true now, also the date and the total further up? Did what they wanted happen, on the screen and not somewhere below it? Do they know what to do next? Fix what isn't right.
 
 Then go back over the file you wrote. Search it for each of these and fix every hit. Don't trust your memory of it, look.
 

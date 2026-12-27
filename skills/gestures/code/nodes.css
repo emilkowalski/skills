@@ -93,11 +93,16 @@
   outline: 3px solid var(--nodes);
   outline-offset: 2px;
 }
+.nodes-dot:focus-visible {
+  outline: 3px solid var(--nodes);
+  outline-offset: 3px;
+}
 .nodes[data-joining] .nodes-box:not([data-from]) {
   cursor: crosshair;
 }
 .nodes-dot {
   position: absolute;
+  z-index: 2;
   right: -8px;
   top: calc(50% - 8px);
   width: 16px;

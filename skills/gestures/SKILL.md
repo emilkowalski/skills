@@ -35,7 +35,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Building | Part | The call |
 | --- | --- | --- |
 | Swipe cards | `deck.js` | `deck(box, { items, card, left, right, buttons, changed })` |
-| Rows with swipe actions | `rows.js` | `rows(ul, { left, right, undo })` |
+| Rows with swipe actions, or that open to show two or three choices | `rows.js` | `rows(ul, { left, right, undo })` |
 | Bottom sheet | `sheet.js` | `sheet(el, { stops: [".peek", 0.95] })` |
 | Drawer from the side, mobile menu, cart | `drawer.js` | `drawer(dialog, { side: "left" })` |
 | Carousel, gallery, onboarding steps | `carousel.js` | `carousel(strip, { previous, next, dots })` |
@@ -132,7 +132,7 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **The focus never lands on Undo by itself.** If the button they pressed is gone, focus the text that says what happened, with `tabindex="-1"`. On Undo, a second quick Enter takes it all back.
 - **One Undo, for everything they just did.** Give those toasts the same `id` and `many: (n) => `${n} archived``: two quick ones become "2 archived", and Undo brings back both. Close it when they take it back another way. After an Undo, no text on the page still says that it happened, also not the one for screen readers.
 - **What was moved last lies on top**, also after they let go, and also when it was several.
-- **What they're choosing for stays in view.** When a swiped row shows choices, its name is still there: put them under it, or over half of it at most.
+- **What they're choosing for stays in view.** When a swiped row shows choices, its name is still there: `choices` in `rows.js` does that.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
@@ -201,6 +201,14 @@ node <this skill's folder>/../emil-design-eng/code/look.mjs index.html
 ```
 
 Fix every line it prints, unless it's meant that way. Then **open the pictures it saved and look at them**, the phone ones first, as if somebody else made this. Is anything cut off, crowded, empty, off center, or hard to read on a picture? Can you tell what each drawing shows? Fix that too, and run it again until there's nothing left. A page nobody looked at is where the embarrassing mistakes are.
+
+**Then use it like the person it's for.** Write down what they come to do, eight to twelve steps, with a change of mind, one mistake, doing it twice and a reload. This does it on a phone and prints what the page says after every step:
+
+```bash
+node <this skill's folder>/../emil-design-eng/code/look.mjs index.html --do "drag Water the basil by -200,0; press Tomorrow; press Undo; reload"
+```
+
+Read it as that person. Is every sentence true now? Did what they wanted happen, on the screen and not somewhere below it? Do they know what to do next? Fix what isn't right.
 
 Then go through what a script can't see:
 

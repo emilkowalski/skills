@@ -18,7 +18,7 @@
  *   that way. Pinching, ⌘ or Ctrl with the wheel, and your + and − buttons (`n.zoom(1.25)`) zoom.
  * - Press a line to pick it: a × comes up in its middle. Without dragging: press the dot of one
  *   box, and then another box.
- * - Keys on a box: arrows move it, C starts a line and Tab and Enter finish it, Delete
+ * - Keys on a box: arrows move it, C or its dot starts a line and Tab and Enter finish it, Delete
  *   removes it. ⌘Z or Ctrl+Z undoes everything here. `n.hint` says how, for this device.
  * - A line never goes to its own box, and never twice between the same two.
  */
@@ -142,6 +142,8 @@ function nodes(
       );
       b.toggleAttribute("data-picked", n.id === current);
       b.toggleAttribute("data-from", n.id === from);
+      // While a line looks for its end, Tab only goes to boxes.
+      b.querySelector(".nodes-dot").tabIndex = from ? -1 : 0;
     }
     el.toggleAttribute("data-joining", !!from);
     lines();
@@ -216,7 +218,7 @@ function nodes(
       "aria-description",
       "Arrows move it, C starts a line to another one, Delete removes it",
     );
-    b.innerHTML = `<div class="nodes-in">${n.html ?? ""}</div><button type="button" class="nodes-dot" tabindex="-1" aria-label="Connect ${n.name.replaceAll('"', "")} to another one"></button>`;
+    b.innerHTML = `<div class="nodes-in">${n.html ?? ""}</div><button type="button" class="nodes-dot" aria-label="Connect ${n.name.replaceAll('"', "")} to another one"></button>`;
     if (!n.html) b.firstChild.textContent = n.name;
     boxes.set(id, b);
     world.insertBefore(b, cut);

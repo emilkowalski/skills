@@ -65,7 +65,7 @@ function split(
       low(),
       Math.min(
         up() ? Infinity : max,
-        all() - Math.min(up() ? 120 : rest, all() * (up() ? 0.35 : 0.45)),
+        all() - Math.min(up() ? 200 : rest, all() * (up() ? 0.4 : 0.45)),
       ),
     );
   const usual = () => (query?.matches ? all() / 2 : size);

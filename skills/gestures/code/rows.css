@@ -46,6 +46,50 @@
   font-size: 14px;
   visibility: hidden;
 }
+/* They come in over the end of the row, so its name stays. */
+.row-choices {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  max-width: 64%;
+  visibility: hidden;
+}
+.row-choices[data-side="right"] {
+  inset: 0 auto 0 0;
+}
+.row-choices button {
+  flex: 1 1 auto;
+  min-width: 76px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  transform: none;
+}
+.row-choices button + button {
+  box-shadow: inset 1px 0 rgb(255 255 255 / 0.25);
+}
+.row-choices button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -5px;
+}
+/* The end of the last one, when it's pulled a little further. */
+.row-choices::after {
+  content: "";
+  position: absolute;
+  inset: 0 -20px 0 100%;
+  background: inherit;
+}
+.row-choices[data-side="right"]::after {
+  inset: 0 100% 0 -20px;
+}
+.rows > li[data-chosen] > .row-clip {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
 .row-back[data-side="left"] {
   justify-content: flex-end;
 }
