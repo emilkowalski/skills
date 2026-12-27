@@ -146,6 +146,7 @@ function slider(
   let held = 0;
   let off = 0; // between the finger and the middle of the handle
   let began = 0; // where it was pressed
+  let beside = false; // on a handle, but next to its middle
   const at = (x) => {
     const r = track.getBoundingClientRect();
     return min + ((x - r.left) / r.width) * (max - min);
@@ -165,6 +166,8 @@ function slider(
       );
     held = on;
     off = on < 0 ? 0 : n - now[on];
+    const r = track.getBoundingClientRect();
+    beside = on >= 0 && Math.abs(x - r.left - share(now[on]) * r.width) > 10;
     if (on < 0) {
       // The closest one. If they're on top of each other, the one that can go
       // that way.
@@ -189,6 +192,7 @@ function slider(
     // What was typed counts first, and doesn't undo this press as the field is left.
     reads.forEach((read) => read());
     before = [...now];
+    beside = false;
     pressed = { x: e.clientX, target: e.target };
     both = null;
     if (e.pointerType === "touch") return; // might be scrolling the page
@@ -202,6 +206,9 @@ function slider(
     // In a trimmer, a click between the handles doesn't move them.
     if (pressed && !inner(at(pressed.x))) take(pressed.x, pressed.target);
     pressed = null;
+    // A handle takes presses next to it as well. One that wasn't a drag means that spot.
+    if (beside) set(held, at(began));
+    beside = false;
     if (before?.some((n, i) => n !== now[i])) done([...now]);
   });
   drag(track, {
@@ -212,6 +219,7 @@ function slider(
         both = { at: at(pressed.x), low: now[0], high: now[1] };
       else if (pressed) take(pressed.x, pressed.target);
       pressed = null;
+      beside = false;
       stacked = now.length > 1 && now[0] === now[1];
       track.toggleAttribute("data-dragging", true);
     },

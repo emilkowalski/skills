@@ -18,6 +18,7 @@
  *   them it moves as a whole.
  * - A short piece of something long starts zoomed in, with a bar under it that shows
  *   where you are. Buttons, pinching on a trackpad and dragging beside the piece work.
+ * - For your own button, like "Make it 30 s": `t.set(start, end)`. That calls `done` as well.
  * - Keys, on a handle: arrows 0.1 seconds, with Shift a second, Home and End.
  * - Colors: --trim (the handles) and --trim-text (on them). The height: --trim-height.
  * - Without `peaks` it draws made up ones. Without a sound there's no play button, so
@@ -327,7 +328,16 @@ function trim(
         view = before.view;
         set(before.a, before.b);
         draw();
-      } else if (what !== "view") done(value());
+        return;
+      }
+      if (what === "view") return;
+      // Moved out of what's shown: it comes back into view.
+      if (what === "piece") {
+        const fits = b - a <= view.to - view.from;
+        if (fits || a > view.to) show(b);
+        if (fits || b < view.from) show(a);
+      }
+      done(value());
     },
   });
   handles.forEach((handle, i) => {
@@ -418,7 +428,12 @@ function trim(
   begin();
   return {
     value,
-    set: (from, to) => (set(from, to), begin()),
+    set(from, to) {
+      const was = [a, b];
+      set(from, to);
+      begin();
+      if (was[0] !== a || was[1] !== b) done(value());
+    },
     /** Shows and plays another one. Throws if it isn't a sound. */
     async open(file) {
       const context = new AudioContext();

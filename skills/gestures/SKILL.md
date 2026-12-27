@@ -49,7 +49,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
 | Board with columns | `board.js` | `board(el, { changed })` |
 | Day calendar you drag on, a room where bookings can't overlap | `day.js` | `day(el, { events, solo, changed })` |
-| Notes, pictures or widgets you put anywhere, or throw in a bin | `free.js` | `free(canvas, { items: ".note", changed, bin })` |
+| Notes, pictures or widgets you put anywhere, throw in a bin, or fling across a table | `free.js` | `free(canvas, { items: ".note", changed, bin, slides })` |
 | Stickers or pictures you move, turn and resize, from a tray too | `handles.js` | `handles(card, { items: ".sticker", changed })` |
 | Resizable panels, table columns | `split.js` | `split(line, { size, min, max, vertical })` |
 | Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
@@ -135,6 +135,9 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **What they're choosing for stays in view.** When a swiped row shows choices, its name is still there: `choices` in `rows.js` does that.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
+- **What it changes is on the screen while they drag it.** On a phone, a timeline or a slider sticks to the bottom under the picture it plays, and the part that changes scrolls into view. Out of sight, dragging feels like nothing happens.
+- **Doing it again on something that's done does nothing.** A second swipe on "Nudged" says it's already sent, and doesn't send another one.
+- **With reduced motion, a flick goes one further**, not five. Without seeing it travel, a jump over several looks like a mistake.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
 
 ## On a grid of time
@@ -143,7 +146,7 @@ A day calendar is `day.js`, and a trimmer is `trim.js`. Clips, bookings and plan
 
 - **Moving and resizing** are two `drag`s: one on the block, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the axis.
 - On touch, a drag on the empty grid has to scroll. A tap makes a block, or holding for a moment and then dragging.
-- The block shows its time while it changes: "10:15 – 11:00". Blocks at the same time sit next to each other, each with its share of the room.
+- The block shows its time while it changes, all of it, also in a narrow column on a phone: "10:15 – 11:00" goes on two lines before it ends in "…". Blocks at the same time sit next to each other, each with its share of the room.
 - Keyboard: a block is a button. Arrows move it by a step, with Shift they change its end, Enter opens it, Delete removes it with Undo. Escape during a drag puts everything back.
 
 ## Pictures

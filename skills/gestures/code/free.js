@@ -23,9 +23,15 @@
  *   way. It flies in, and then `removed` is called. Offer Undo there: put the same
  *   element back with `canvas.append(el)`. The bin has data-over while one is above it. Put
  *   it inside the canvas, or what flies there is cut off at the edge.
+ * - `slides: true` is for a table you fling things across: they slide on, and bounce off
+ *   the sides. You can catch them on the way.
+ *   The result has `fling(el, vx, vy)` in px per second, for a Shake button.
  * - Items added later work too. The one you hold has data-lifted.
  */
-function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
+function free(
+  canvas,
+  { items = "*", changed = () => {}, removed, bin, slides = false } = {},
+) {
   bin?.toggleAttribute("data-clear", true); // a toast never covers it
   const ready = new WeakSet();
   const all = () => [...canvas.querySelectorAll(`:scope > ${items}`)];
@@ -192,7 +198,48 @@ function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
         a !== b && draw(a[0] + (b[0] - a[0]) * n, a[1] + (b[1] - a[1]) * n),
       { duration: 0.3 },
     );
-    el.addEventListener("pointerdown", () => front(el));
+    /** Slides on and slows down. At a side it turns around, and loses some speed. */
+    let sliding = 0;
+    const stop = () => {
+      if (!sliding) return;
+      cancelAnimationFrame(sliding);
+      sliding = 0;
+      if (el.isConnected) tell();
+    };
+    el.__fling = (vx, vy) => {
+      stop();
+      glide.grab();
+      a = b;
+      let [x, y] = place();
+      const go = (dt) => {
+        const r = room(el);
+        x += vx * dt;
+        y += vy * dt;
+        if (x < 0 || x > r.x) vx = Math.abs(vx) * (x < 0 ? 0.7 : -0.7);
+        if (y < 0 || y > r.y) vy = Math.abs(vy) * (y < 0 ? 0.7 : -0.7);
+        [x, y] = keep(el, x, y);
+        const slower = Math.exp(-dt * 2.2);
+        vx *= slower;
+        vy *= slower;
+        return Math.hypot(vx, vy) > 15;
+      };
+      // With reduced motion it's where it would end, without the trip.
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        while (go(0.016));
+        draw(x, y);
+        return tell();
+      }
+      let last = performance.now();
+      const step = (now) => {
+        const on = go(Math.min(0.05, Math.max(0, now - last) / 1000));
+        last = now;
+        draw(x, y);
+        if (el.isConnected && on) sliding = requestAnimationFrame(step);
+        else stop();
+      };
+      sliding = requestAnimationFrame(step);
+    };
+    el.addEventListener("pointerdown", () => (stop(), front(el)));
     drag(el, {
       axis: "both",
       // Text being edited is for selecting.
@@ -218,6 +265,9 @@ function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
             removed?.(el);
           });
         }
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (slides && !cancelled && !calm && Math.hypot(vx, vy) > 150)
+          return el.__fling(vx, vy);
         const from = place();
         // It stays where it was let go, also when that was quick. Only from past
         // an edge it comes back.
@@ -246,6 +296,7 @@ function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
       }[e.key];
       if (by) {
         e.preventDefault();
+        stop();
         front(el);
         const [x, y] = place();
         draw(...keep(el, x + by[0], y + by[1]));
@@ -288,4 +339,7 @@ function free(canvas, { items = "*", changed = () => {}, removed, bin } = {}) {
     settle(els);
     els.forEach((el) => el.__keep?.());
   }).observe(canvas);
+  return {
+    fling: (el, vx, vy) => el.__fling?.(vx, vy),
+  };
 }

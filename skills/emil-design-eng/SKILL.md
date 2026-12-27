@@ -65,12 +65,12 @@ Start with [code/base.css](code/base.css), before your own CSS, or check that th
 - **An error is gone as soon as it's right again**, also when two fields decide it together, like a start and an end.
 - **A link to a section shows its heading.** With a bar that stays at the top: `scroll-margin-top` on every section, as high as the bar is on a phone, plus 16px.
 - **No brackets, no drafts, no notes to the owner.** "[Studio name]", "numbers to be confirmed" or "add your address here" isn't a page. Invent a name, a number and an address that fit, and say in your reply which ones to replace.
-- **A visitor has what they need to go on**: the address to send it to, the date and the start time, the unit next to a number, the price with what it's for.
+- **A visitor has what they need to go on**: the address to send it to, the date and the start time, the unit next to a number, the price with what it's for: "$270 for 6 shows", not "$270 per show" for all six. A command they copy says where its key comes from.
 - **Opening the next one starts at its top.** Next, another item in a list, or another step: scroll to its title and put the focus there, also when they were at the end of the last one.
-- **What they typed never changes silently.** 125 doesn't become 100, and 72 doesn't become 70. Leave it there and say next to it what the limit is.
+- **What they typed never changes silently.** 125 doesn't become 100, and 72 doesn't become 70. Leave it there and say next to it what the limit is. Until it's right, what was worked out from it is gone, the "Best price" badge too.
 - **A switch that's on does something.** An alert nobody receives, or a filter that finds nothing, says so and isn't counted as on.
 - **If it's about sound, you can hear it.** Every example of a sound designer or a podcast plays something, made with the Web Audio API when there's no file.
-- **What's shortened in a row is whole somewhere.** A query, an address or a title that ends in "…" is there in full once it's open.
+- **What's shortened in a row is whole somewhere.** A query, an address or a title that ends in "…" is there in full once it's open, and "3 of 5 people" opens into who they are.
 - **What people make or set is still there after a reload.** Save it in `localStorage`, in a `try`, when there's no server.
 - **Counts read right**: "1 bike matches", "2 bikes match", "No bikes match".
 - **All the states exist**: empty, one, many, loading, error, disabled, and the longest name you can think of.

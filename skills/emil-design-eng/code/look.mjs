@@ -612,6 +612,17 @@ function probe(phone) {
       (n) => n.nodeType === 3 && n.textContent.trim(),
     );
     if (!own || el.matches("input, textarea, select, .sr-only")) continue;
+    // A name can end in dots. A time or a price without its end is a different one.
+    if (
+      s.textOverflow === "ellipsis" &&
+      s.overflowX !== "visible" &&
+      el.clientWidth >= 4 &&
+      el.scrollWidth > el.clientWidth + 1 &&
+      /\d[:.,]\d\d\s*([ap]\.?m\.?)?\s*$/i.test(el.textContent)
+    )
+      out.push(
+        `A time or a price ends in “…”. Let it go on two lines, or show less of it: ${name(el)}`,
+      );
     if (
       el.clientWidth < 4 ||
       s.textOverflow === "ellipsis" ||
