@@ -8,6 +8,9 @@
  *   <div id="el"> <p>You won a free coffee</p> </div>  <button id="button">Reveal it</button>
  *
  * - `button` shows it at once, for a keyboard and for whoever can't scratch. Always give it.
+ * - `back: 8` lets it come back by itself, like steam on a mirror or frost on a window: every
+ *   spot is covered again after that many seconds. Then there's no end, unless you call `show()`.
+ *   With `cover: "rgb(225 232 236 / 0.94)"`, `text: ""` and `lines: false` it looks like steam.
  * - After half of it is gone, the rest fades away and `done` is called, once.
  * - What's under it isn't read out before that. Then it is.
  */
@@ -21,6 +24,8 @@ function scratch(
     ink = "#3f4450",
     size = 44,
     enough = 0.5,
+    back = 0,
+    lines: stripes = true,
   } = {},
 ) {
   el.classList.add("scratch");
@@ -43,10 +48,11 @@ function scratch(
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pen.clearRect(0, 0, w, h);
     pen.fillStyle = cover;
     pen.fillRect(0, 0, w, h);
     pen.fillStyle = "rgb(255 255 255 / 0.18)";
-    for (let i = -h; i < w; i += 22) {
+    for (let i = -h; stripes && i < w; i += 22) {
       pen.beginPath();
       pen.moveTo(i, h);
       pen.lineTo(i + h, 0);
@@ -59,14 +65,18 @@ function scratch(
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     pen.fillText(text, w / 2, h / 2);
-    lines.forEach(([a, b]) => rub(a, b));
+    const now = performance.now();
+    if (back) lines = lines.filter((l) => now - l[2] < back * 1000);
+    for (const [a, b, t] of lines) rub(a, b, back && (now - t) / back / 1000);
   }
-  function rub(a, b) {
+  /** `old` is how much of it is covered again, from 0 to 1. */
+  function rub(a, b, old = 0) {
     const w = el.clientWidth;
     const h = el.clientHeight;
     pen.save();
     pen.globalCompositeOperation = "destination-out";
-    pen.lineWidth = size;
+    pen.lineWidth = size * (1 - old * 0.5);
+    pen.globalAlpha = 1 - old ** 2;
     pen.lineCap = "round";
     pen.beginPath();
     pen.moveTo(a.x * w, a.y * h);
@@ -94,6 +104,15 @@ function scratch(
     if (button) button.disabled = true;
     done();
   }
+  let frame = 0;
+  function steam() {
+    if (!back || frame) return;
+    const next = () => {
+      paint();
+      frame = lines.length && !over ? requestAnimationFrame(next) : 0;
+    };
+    frame = requestAnimationFrame(next);
+  }
   let last = null;
   const at = (e) => {
     const r = el.getBoundingClientRect();
@@ -107,15 +126,16 @@ function scratch(
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     last = at(e);
-    lines.push([last, last]);
+    lines.push([last, last, performance.now()]);
     rub(last, last);
+    steam();
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!last || !e.isPrimary) return;
     // All the points in between, so a fast finger leaves one line and not dots.
     for (const p of e.getCoalescedEvents?.() ?? [e]) {
       const now = at(p);
-      lines.push([last, now]);
+      lines.push([last, now, performance.now()]);
       rub(last, now);
       last = now;
     }
@@ -123,7 +143,7 @@ function scratch(
   const up = () => {
     if (!last) return;
     last = null;
-    if (gone() >= enough) show();
+    if (!back && gone() >= enough) show();
   };
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);

@@ -13,6 +13,9 @@
  *
  * It draws the hours, the events next to each other when they overlap, and a small
  * dialog for the title, the times and deleting. An event can have a `color`.
+ * - An event with `fixed: true` is somebody else's: it's there and can't be changed. With
+ *   `solo: true` two never overlap, like in a room: one that's moved or made longer stops
+ *   at the next one, which lights up, and lands in the closest gap that's long enough.
  * - Everything snaps to `step` minutes, and the block shows its time meanwhile.
  * - With a finger: a tap makes an event of an hour, holding for a moment and then
  *   dragging makes one as long as you drag. The same moves an event. So the day
@@ -29,6 +32,7 @@ function day(
     step = 15,
     hour = 64, // px
     open = 8, // the hour it's scrolled to
+    solo = false,
     changed = () => {},
   } = {},
 ) {
@@ -54,6 +58,42 @@ function day(
     );
   const snap = (m) => Math.round(m / step) * step;
   const keep = (m) => Math.max(low, Math.min(high, m));
+
+  /** The free time around the others, as [from, to]. All of it if they may overlap. */
+  function gaps(e) {
+    if (!solo) return [[low, high]];
+    const found = [];
+    let at = low;
+    for (const o of list
+      .filter((o) => o !== e)
+      .sort((a, b) => a.start - b.start)) {
+      if (o.start > at) found.push([at, o.start]);
+      at = Math.max(at, o.end);
+    }
+    if (at < high) found.push([at, high]);
+    return found;
+  }
+  const gap = (e, m) =>
+    gaps(e).find(([a, b]) => m >= a && m < b) ?? [m, m + step];
+  /** Where something this long fits, closest to `start`. */
+  function fit(e, start, long) {
+    const spots = gaps(e)
+      .filter(([a, b]) => b - a >= long)
+      .map(([a, b]) => Math.max(a, Math.min(b - long, start)));
+    return spots.length
+      ? spots.reduce((a, b) =>
+          Math.abs(b - start) < Math.abs(a - start) ? b : a,
+        )
+      : e.start;
+  }
+  /** Lights up the one that's in the way. */
+  function bump(e, start = e.start, end = e.end) {
+    for (const [o, b] of blocks)
+      b.toggleAttribute(
+        "data-bump",
+        solo && o !== e && start < o.end && end > o.start,
+      );
+  }
 
   el.classList.add("day");
   el.innerHTML = `<div class="day-grid" style="height:${(high - low) * px}px"></div><span class="day-status" role="status"></span>`;
@@ -215,9 +255,12 @@ function day(
     if (e.target !== area) return;
     const first = Math.floor(minute(e.clientY) / step + 0.25) * step;
     let event;
+    let room;
     const before = list;
     follow(e, {
       begin() {
+        const [a, b] = gap(null, keep(first));
+        room = [a, b];
         event = { title: "", start: keep(first), end: keep(first) + step };
         list = [...list, event];
         draw();
@@ -225,13 +268,15 @@ function day(
       },
       move(m) {
         // Up works as well as down.
-        const at = keep(snap(m));
+        const at = Math.max(room[0], Math.min(room[1], snap(m)));
+        bump(event, Math.min(first, snap(m)), Math.max(first, snap(m)));
         event.start = Math.min(first, at);
         event.end = Math.max(first, at, event.start + step);
         draw();
       },
       end(cancelled) {
         blocks.get(event)?.removeAttribute("data-lifted");
+        bump(event);
         if (cancelled) {
           list = before;
           return draw();
@@ -240,8 +285,10 @@ function day(
         edit(event, before);
       },
       tap(m) {
-        const start = Math.min(high - 60, Math.floor(m / 30) * 30);
-        event = { title: "", start, end: start + 60 };
+        let start = Math.min(high - 60, Math.floor(m / 30) * 30);
+        const [a, b] = gap(null, Math.floor(m / step) * step);
+        start = Math.max(a, start);
+        event = { title: "", start, end: Math.min(b, start + 60) };
         list = [...list, event];
         save(before);
         edit(event, before);
@@ -268,12 +315,19 @@ function day(
     };
     const end = (cancelled) => {
       b.removeAttribute("data-lifted");
+      bump(e);
       const old = before[list.indexOf(e)];
       if (cancelled) Object.assign(e, { start: old.start, end: old.end });
       if (cancelled || (old.start === e.start && old.end === e.end))
         return draw();
       save(before, `${e.title}, ${span(e)}`);
     };
+    b.toggleAttribute("data-fixed", !!e.fixed);
+    if (e.fixed) {
+      b.setAttribute("role", "note");
+      b.removeAttribute("aria-description");
+      return b;
+    }
     b.addEventListener("pointerdown", (p) => {
       p.stopPropagation();
       const grip = p.target.classList.contains("day-grip");
@@ -283,10 +337,17 @@ function day(
         now: grip,
         begin: start,
         move(m) {
-          if (grip) e.end = Math.max(e.start + step, keep(snap(m - off)));
-          else {
-            e.start = Math.max(low, Math.min(high - long, snap(m - off)));
+          const at = snap(m - off);
+          if (grip) {
+            e.end = Math.max(
+              e.start + step,
+              Math.min(gap(e, e.start)[1], keep(at)),
+            );
+            bump(e, e.start, Math.max(e.end, at));
+          } else {
+            e.start = fit(e, Math.max(low, Math.min(high - long, at)), long);
             e.end = e.start + long;
+            bump(e, at, at + long);
           }
           draw();
         },
@@ -306,10 +367,20 @@ function day(
       } else if (by) {
         k.preventDefault();
         before = copy();
-        if (k.shiftKey) e.end = Math.max(e.start + step, keep(e.end + by));
-        else if (e.start + by >= low && e.end + by <= high) {
-          e.start += by;
-          e.end += by;
+        const [a, z] = gap(e, e.start);
+        const long = e.end - e.start;
+        if (k.shiftKey)
+          e.end = Math.max(e.start + step, Math.min(z, e.end + by));
+        else {
+          // Past the next one, into the gap after it.
+          if (e.start + by >= a && e.end + by <= z) e.start += by;
+          else {
+            const next = gaps(e)
+              .filter(([m, n]) => n - m >= long && (by > 0 ? m >= z : n <= a))
+              .at(by > 0 ? 0 : -1);
+            if (next) e.start = by > 0 ? next[0] : next[1] - long;
+          }
+          e.end = e.start + long;
         }
         end(false);
         b.focus({ preventScroll: true });
@@ -358,6 +429,7 @@ function day(
     title.value = e.title;
     fill(startField, low, high - step, e.start);
     fill(endField, e.start + step, high, e.end);
+    check();
     dialog.returnValue = "";
     dialog.showModal();
     title.select();
@@ -367,6 +439,16 @@ function day(
     const a = Number(startField.value);
     fill(endField, a + step, high, Math.min(high, a + Math.max(step, long)));
   };
+  // Two at the same time don't go in one room.
+  const check = () => {
+    const [a, b] = [Number(startField.value), Number(endField.value)];
+    const other =
+      solo && list.find((o) => o !== editing && a < o.end && b > o.start);
+    startField.setCustomValidity(
+      other ? `${other.title || "Something"} is from ${span(other)}` : "",
+    );
+  };
+  form.addEventListener("change", check);
   dialog.addEventListener("click", (c) => {
     if (c.target.value === "delete") dialog.close("delete");
     if (c.target === dialog) dialog.close();
@@ -402,6 +484,7 @@ function day(
     let start = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 60) * 60;
     if (start < low || start > high - 60) start = Math.max(low, open * 60);
     const free = (s) => list.every((o) => o.end <= s || o.start >= s + 60);
+    if (solo) start = fit({ start }, start, 60);
     for (let i = 0; i < to - from && !free(start); i++)
       start = start + 60 > high - 60 ? Math.max(low, open * 60) : start + 60;
     const before = list;

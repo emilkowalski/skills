@@ -207,3 +207,16 @@
   background: #2563eb;
   color: #fff;
 }
+/* Somebody else's. */
+.day-event[data-fixed] {
+  background: color-mix(in oklab, currentColor 8%, var(--day-bg, #fff));
+  color: inherit;
+  cursor: default;
+}
+.day-event[data-fixed] .day-grip {
+  display: none;
+}
+.day-event[data-bump] {
+  outline: 2px solid var(--day-bump, #dc2626);
+  outline-offset: -1px;
+}

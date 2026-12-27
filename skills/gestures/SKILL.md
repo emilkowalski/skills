@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, version history, dragging into groups, connecting nodes, nested lists, 360° views, magnifiers — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, version history, dragging into groups, connecting nodes, nested lists, 360° views, magnifiers, voice messages, ticking rows in one swipe — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -48,11 +48,12 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Reorder a list | `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
 | Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
 | Board with columns | `board.js` | `board(el, { changed })` |
-| Day calendar you drag on | `day.js` | `day(el, { events, changed })` |
+| Day calendar you drag on, a room where bookings can't overlap | `day.js` | `day(el, { events, solo, changed })` |
 | Notes, pictures or widgets you put anywhere, or throw in a bin | `free.js` | `free(canvas, { items: ".note", changed, bin })` |
 | Stickers or pictures you move, turn and resize, from a tray too | `handles.js` | `handles(card, { items: ".sticker", changed })` |
 | Resizable panels, table columns | `split.js` | `split(line, { size, min, max, vertical })` |
 | Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
+| Tick a lot of rows in one swipe, like in a mail app | `sweep.js` | `sweep(list, { items, changed })` |
 | Paint over a grid: free hours, pixels, opening times | `cells.js` | `cells(grid, { changed })` |
 | Pull to refresh | `pull.js` | `pull(list, { refresh })` |
 | Hold to confirm | `hold.js` | `hold(button, { time: 1500, run, done })` |
@@ -69,6 +70,8 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Equalizer, focus point, anything in two directions | `pad.js` | `pad(square, { x, y, changed })` |
 | Round knob, dial | `knob.js` | `knob(el, { min, max, value })` |
 | Wheel picker for a time, date or amount | `wheel.js` | `wheel(el, { values, value, label, loop })` |
+| Divide a budget or a day: the lines of a pie or a bar | `shares.js` | `shares(el, { parts, kind, format, changed })` |
+| Hold to record a voice message, slide up to lock | `record.js` | `record(button, { bar, send })` |
 | Number with − and +, hold to go faster: guests, quantity | `stepper.js` | `stepper(el, { label, value, min, max, changed })` |
 | Drag on a label to change a number | `scrub.js` | `scrub(label, input, { step })` |
 | Signature, drawing | `sign.js` | `sign(box, { color, changed })` |
@@ -82,7 +85,7 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Turn a product around, 360° | `spin.js` | `spin(el, { draw, frames, label })` |
 | Magnifier over a picture | `loupe.js` | `loupe(el)` |
 | Videos or clips you swipe through, full height | `feed.js` | `feed(el, { previous, next, changed })` |
-| Scratch card | `scratch.js` | `scratch(el, { button, done })` |
+| Scratch card, steam or frost you wipe away | `scratch.js` | `scratch(el, { button, done, back })` |
 | Swatches or cards that spread out like a fan | `fan.js` | `fan(el, { label, changed })` |
 
 These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and the paste script knows them too:
