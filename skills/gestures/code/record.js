@@ -10,9 +10,10 @@
  *   <div class="composer"> <input …> <button id="button" type="button" aria-label="Voice message">🎤</button> </div>
  *   .composer { position: relative; }
  *
- * - `audio` is a Blob to play with `URL.createObjectURL`, or null when there's no
- *   microphone: it says so, and the rest works without it. `levels` are 40 numbers from 0
+ * - `audio` is a Blob to play with `URL.createObjectURL`, and `levels` are 40 numbers from 0
  *   to 1, to draw the message as a wave.
+ * - The time starts when the microphone does. Without one it stops and says so: nobody
+ *   should talk to a phone that isn't listening, so don't add a silent message for it.
  * - A tap or Enter starts it locked, with buttons to stop, delete and send: that's the way
  *   for a mouse, a keyboard and whoever can't hold. Escape throws it away.
  * - Under a second, nothing is sent: it says to hold longer.
@@ -53,7 +54,7 @@ function record(
   let frame = 0;
   let sound = null; // { stream, recorder, chunks, meter, context }
   let run = 0; // so a microphone that comes late knows it's too late
-  const seconds = () => (performance.now() - since) / 1000;
+  const seconds = () => (sound ? (performance.now() - since) / 1000 : 0);
   const clock = (n) =>
     `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
   let quiet;
@@ -62,7 +63,10 @@ function record(
     status.toggleAttribute("data-shown", shown);
     clearTimeout(quiet);
     if (shown)
-      quiet = setTimeout(() => status.removeAttribute("data-shown"), 2400);
+      quiet = setTimeout(
+        () => status.removeAttribute("data-shown"),
+        1200 + text.length * 60,
+      );
   };
 
   async function listen(mine) {
@@ -70,8 +74,9 @@ function record(
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      if (mine === run && mode)
-        say("No microphone here, so this one is silent", true);
+      if (mine !== run || !mode) return;
+      from = null;
+      finish(false, "Can’t hear you. Allow the microphone and try again");
       return;
     }
     if (mine !== run || !mode)
@@ -85,6 +90,7 @@ function record(
     meter.fftSize = 512;
     context.createMediaStreamSource(stream).connect(meter);
     sound = { stream, recorder, chunks, meter, context };
+    since = performance.now();
   }
   function loud() {
     if (!sound) return 0.08;
@@ -123,7 +129,6 @@ function record(
   }
   function start(how) {
     mode = how;
-    since = performance.now();
     levels = [];
     time.textContent = "0:00";
     box.hidden = false;
@@ -146,7 +151,7 @@ function record(
     navigator.vibrate?.(10);
     say("Locked. Recording goes on");
   }
-  async function finish(keep) {
+  async function finish(keep, why = "Voice message deleted") {
     if (!mode) return;
     const focus = box.contains(document.activeElement);
     const n = seconds();
@@ -158,7 +163,7 @@ function record(
     button.removeAttribute("data-recording");
     if (focus) button.focus({ preventScroll: true });
     const audio = await hush();
-    if (!keep) return say("Voice message deleted", true);
+    if (!keep) return say(why, true);
     if (n < 1) return say("Hold to record, or tap to record hands-free", true);
     say("Voice message sent");
     // The same number of bars, however long it is.

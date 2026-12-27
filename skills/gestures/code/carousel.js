@@ -95,7 +95,7 @@ function carousel(strip, { previous, next, dots, changed = () => {} } = {}) {
     const held = Math.max(0, Math.min(end, x));
     strip.scrollLeft = held;
     // Past the first and the last one, the slides themselves give a little.
-    const over = held - x;
+    const over = Math.abs(held - x) < 0.1 ? 0 : held - x;
     for (const s of slides) s.style.translate = over ? `${over}px 0` : "";
   });
   let from = 0;

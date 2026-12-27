@@ -103,12 +103,15 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 ## What the code can't decide for you
 
 - **Everything a gesture does also has a button.** Swiping is a shortcut. Archive, skip, next, move up and close need something to click, for a mouse, a keyboard and a screen reader. The parts above bring theirs or take yours. For something of your own, make them.
+- **Close enough counts.** People can't hit an edge or a line to the pixel. Within about 16px of the end, the middle or a wall it goes all the way there, and a fold, a match or a level is done.
+- **It stays the same thing.** What was a striped shirt in the tray is a striped shirt in the suitcase, with its name. Only its size may change.
 - **Undo instead of asking.** A swipe that removes something puts up a toast with Undo, and Undo puts it back where it was.
 - **It leaves the way it was thrown**, past the edge of the window, and at the speed it left the finger. It enters and exits on the same side.
 - **On the way back means they changed their mind.** `end` gets `back` for that. For anything that swipes away, back means it stays, however far or fast it went.
 - **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
 - **Derive the rest from the position.** Backdrop, badge, a price or a percentage next to it: all calculated from the same number, while it's dragged and not after, so they can't get out of step.
 - **Say what happens to it.** "Snoozed until tomorrow, 9:00" and not "Snoozed". If something moves to another place, like an archive, that place is on the page and shows it.
+- **The words come from the same state as the picture.** "Playing" while it's held still, or "same length" next to +170 m, is worse than no text. Write one function that draws both, and call it after every change.
 - **A number that changes has room for its longest value**: `font-variant-numeric: tabular-nums` and its own line or a fixed width, so nothing next to it moves or wraps.
 - **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
 - **What people type stays whole.** A long name wraps with `overflow-wrap: anywhere`. No `maxlength`: it cuts off the end of what they paste without saying so.
@@ -137,6 +140,7 @@ A gallery of gradients can't be judged by anyone, and neither can the gesture on
 
 - Draw each one as an inline SVG scene that shows what its caption says, from a dozen shapes or more. A bedroom has a bed with pillows, a lamp and a window. A lake has water, a far shore, trees and a jetty. Someone who can't read the caption should still be able to name it.
 - **Every picture is a different scene**, not one drawing in other colors, and with its own light: morning, night, inside, outside.
+- **Something people point at**, like a body, a car or a floor plan, is one clear outline with every part at its real proportions: two whole legs with feet, not two strips. Only what's inside counts: test with `isPointInFill`.
 - A before and an after are the same drawing twice, drawn from one function or `<symbol>`, so everything lines up. The after is clean and in full color. The before has what the service repairs: faded, stained, scratched, torn. Two half pictures don't work: each one is complete, and the difference shows everywhere.
 - Leave a comment where the real photos go.
 
@@ -188,6 +192,7 @@ Fix every line it prints, unless it's meant that way. Then **open the pictures i
 
 Then go through what a script can't see:
 
+- [ ] Read the request again and do it on your page, word by word. If they want to pull a thread through beads of their choice, putting eight beads in another order isn't it.
 - [ ] Every gesture also has a button, and the keyboard reaches it.
 - [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
 - [ ] Nothing covers the controls on a phone, and on its side (780×390) you see what you change and its result together.

@@ -124,7 +124,8 @@ const send = (method, params = {}, sessionId, ms = 8000) =>
 
 const found = []; // [where, what]
 /** Three of the same kind are enough to see what's wrong. */
-const kind = (what) => what.replace(/“[^”]*”/g, "").replace(/\d+/g, "");
+const kind = (what) =>
+  what.replace(/“[^”]*”/g, "").replace(/-?\d+(\.\d+)?/g, "");
 const say = (where, what) => {
   if (found.some((f) => f[1] === what)) return;
   if (found.filter((f) => kind(f[1]) === kind(what)).length < 3)
@@ -151,7 +152,11 @@ async function open(name, width, height, phone) {
         `JavaScript error while ${doing}: ${text} (line ${e.lineNumber + 1})`,
       );
     }
-    if (m.method === "Log.entryAdded" && m.params.entry.level === "error")
+    if (
+      m.method === "Log.entryAdded" &&
+      m.params.entry.level === "error" &&
+      !m.params.entry.text.includes("navigator.vibrate")
+    )
       say(
         name,
         `Error while ${doing}: ${m.params.entry.text} ${m.params.entry.url ?? ""}`,
@@ -630,7 +635,294 @@ function focused() {
   };
 }
 
+/** What can be read on the page, without what's hidden. */
+function words() {
+  return document.body.innerText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+/** Writes down which texts change from now on, to ask later where they are. */
+function listen() {
+  window.__texts = new Set();
+  new MutationObserver((list) => {
+    for (const m of list) {
+      const el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+      if (el?.textContent.trim() && !el.closest("[data-look]"))
+        window.__texts.add(el);
+    }
+  }).observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+}
+/** The text that changed, if all of it is somewhere you can't see. */
+function unseen() {
+  const all = [...window.__texts].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return (
+      el.isConnected &&
+      r.width > 4 &&
+      r.height > 4 &&
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    );
+  });
+  const there = all.some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top < innerHeight - 8 && r.bottom > 8;
+  });
+  return all.length && !there
+    ? all[0].textContent.trim().replace(/\s+/g, " ").slice(0, 50)
+    : null;
+}
+/** Where something is, what it is, and how much of it is on the screen. */
+function state(id) {
+  const el = document.querySelector(`[data-look="${id}"]`);
+  if (!el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    return null;
+  const r = el.getBoundingClientRect();
+  // What's left of it in the window, and in everything around it that cuts it off.
+  const box = { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
+  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement)
+    if (getComputedStyle(n).overflow !== "visible") {
+      const b = n.getBoundingClientRect();
+      box.top = Math.max(box.top, b.top);
+      box.left = Math.max(box.left, b.left);
+      box.right = Math.min(box.right, b.right);
+      box.bottom = Math.min(box.bottom, b.bottom);
+    }
+  const w = Math.min(r.right, box.right) - Math.max(r.left, box.left);
+  const h = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+  const slider = el.matches("[role=slider]")
+    ? el
+    : el.querySelector("[role=slider]");
+  return {
+    small: r.width < innerWidth * 0.6 && r.height < innerHeight * 0.6,
+    seen: (Math.max(0, w) * Math.max(0, h)) / (r.width * r.height),
+    draws:
+      getComputedStyle(el).cursor === "crosshair" ||
+      el.matches("canvas") ||
+      !!el.querySelector("canvas"),
+    track: el.matches("[role=slider]") && Math.max(r.width, r.height) > 90,
+    focusable: el.tabIndex >= 0,
+    inside: !!el.querySelector("button, input, a[href], [tabindex='0']"),
+    slider: slider
+      ? [
+          "aria-valuenow",
+          "aria-valuemin",
+          "aria-valuemax",
+          "aria-valuetext",
+        ].map((a) => slider.getAttribute(a))
+      : null,
+  };
+}
+
 /* ------------------------------ The visit ------------------------------- */
+
+/**
+ * What people do with something they can drag, with a finger: take it back to
+ * where it was, let go at the edge of the screen, and use the keys.
+ */
+async function handle(page, name) {
+  await page.load();
+  const grabs = (await page.run(things, "drag")) ?? [];
+  const touch = (type, x, y) =>
+    page.cdp("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const move = async (from, to, steps, ms) => {
+    for (let k = 1; k <= steps; k++) {
+      await touch(
+        "touchMove",
+        from.x + ((to.x - from.x) * k) / steps,
+        from.y + ((to.y - from.y) * k) / steps,
+      );
+      await wait(ms / steps);
+    }
+  };
+  const seen = new Set();
+  let tried = 0;
+  for (const { name: label } of grabs) {
+    // Ten rows of the same kind are one thing to try.
+    const like = label.replace(/\d+/g, "").slice(0, 12);
+    if (seen.has(like) || tried === 4) continue;
+    seen.add(like);
+    await page.load();
+    const again = async () =>
+      ((await page.run(things, "drag")) ?? []).find((t) => t.name === label);
+    const thing = await again();
+    const at = thing && (await page.run(spot, thing.id));
+    if (!at) continue;
+    tried++;
+    page.doing(`dragging “${label}” with a finger`);
+    const first = await page.run(state, thing.id);
+    if (!first) continue;
+
+    if (first.draws) {
+      const clip = {
+        x: Math.max(0, at.x - 14),
+        y: Math.max(0, at.y - 14),
+        width: 28,
+        height: 28,
+        scale: 1,
+      };
+      const shot = async () =>
+        (await page.cdp("Page.captureScreenshot", { format: "png", clip }))
+          ?.data;
+      /** Does a stroke leave something where it starts? */
+      const stroke = async (steps, ms) => {
+        await page.load();
+        const blank = await shot();
+        await touch("touchStart", at.x, at.y);
+        await move(at, { x: at.x + 90, y: at.y - 60 }, steps, ms);
+        await touch("touchEnd");
+        await wait(500);
+        return blank !== (await shot());
+      };
+      if ((await stroke(30, 900)) && !(await stroke(3, 60)))
+        say(
+          name,
+          `A quick stroke on “${label}” leaves nothing where it began. Draw from the point of pointerdown, and use getCoalescedEvents()`,
+        );
+      continue;
+    }
+
+    // There and back, as when you change your mind. A clock changes anyway.
+    const before = await page.run(words);
+    await wait(700);
+    const idle = await page.run(words);
+    await page.run(listen);
+    const away = thing.slides
+      ? { x: at.x + (at.x > 195 ? -110 : 110), y: at.y }
+      : {
+          x: at.x + (at.x > 195 ? -80 : 80),
+          y: at.y + (at.y > 390 ? -90 : 90),
+        };
+    await touch("touchStart", at.x, at.y);
+    await move(at, away, 10, 200);
+    await wait(120);
+    const far = await page.run(unseen);
+    if (far)
+      say(
+        name,
+        `What changes while you drag “${label}” is off the screen: “${far}”. Put the two where you see them together`,
+      );
+    await move(away, at, 10, 250);
+    await wait(150);
+    await touch("touchEnd");
+    await wait(900);
+    const after = await page.run(words);
+    const settled = before && idle && before.join() === idle.join();
+    // Pressing a long track goes to that point.
+    if (settled && after && !first.track) {
+      // The same line with another number in it. A hint may change.
+      const like = (line) => line.replace(/[\d.,]+/g, "#");
+      const old = before.find(
+        (line) =>
+          /\d/.test(line) &&
+          !after.includes(line) &&
+          after.some((l) => like(l) === like(line) && !before.includes(l)),
+      );
+      if (old)
+        say(
+          name,
+          `Drag “${label}” away and back to where it was, and “${old.slice(0, 40)}” is now “${after.find((l) => like(l) === like(old) && !before.includes(l)).slice(0, 40)}”. Changing your mind should change nothing`,
+        );
+    }
+
+    // Let go at the edges.
+    for (const side of ["left", "right", "top", "bottom", "corner"]) {
+      const now = await page.run(state, thing.id);
+      const from = now && (await page.run(spot, thing.id));
+      if (!from || !now.small || now.seen < 0.98) break;
+      const to = {
+        left: { x: 2, y: from.y },
+        right: { x: 388, y: from.y },
+        top: { x: from.x, y: 2 },
+        bottom: { x: from.x, y: 778 },
+        corner: { x: 2, y: 2 },
+      }[side];
+      await touch("touchStart", from.x, from.y);
+      await move(from, to, 12, 220);
+      await wait(80);
+      await touch("touchEnd");
+      await wait(900);
+      const then = await page.run(state, thing.id);
+      if (then && then.seen < 0.7) {
+        say(
+          name,
+          `“${label}” ends up partly cut off when you let go at the ${side === "corner" ? side : `${side} edge`}. Keep all of it inside`,
+        );
+        break;
+      }
+    }
+
+    // The keys.
+    const same = await again();
+    if (!same) continue;
+    if (!first.focusable) {
+      if (!first.inside)
+        say(
+          name,
+          `Tab doesn't go to “${label}”, which can be dragged. Is there a button or a field that does the same? If not, make it focusable and let the arrow keys move it`,
+        );
+      continue;
+    }
+    if (!first.slider) {
+      await page.run((id) => {
+        document.querySelector(`[data-look="${id}"]`).focus();
+        window.__keys = 0;
+        new MutationObserver((list) => {
+          for (const m of list)
+            if (!/^data-(look|focus)/.test(m.attributeName)) window.__keys++;
+        }).observe(document, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          characterData: true,
+        });
+      }, same.id);
+      await wait(100);
+      const idle = await page.run(() => window.__keys);
+      if (idle) continue;
+      for (const [key, code] of [
+        ["ArrowRight", 39],
+        ["ArrowDown", 40],
+        ["Enter", 13],
+        [" ", 32],
+      ])
+        await page.key(key, key === " " ? "Space" : key, code);
+      await wait(400);
+      if (!(await page.run(() => window.__keys)))
+        say(
+          name,
+          `Tab goes to “${label}”, but the arrow keys, Enter and Space do nothing there`,
+        );
+      continue;
+    }
+    const press = async (key, code) => {
+      await page.run((id) => {
+        const el = document.querySelector(`[data-look="${id}"]`);
+        (el.matches("[role=slider]")
+          ? el
+          : el.querySelector("[role=slider]")
+        ).focus();
+      }, same.id);
+      await page.key(key, key, code);
+      await wait(350);
+      return (await page.run(state, same.id))?.slider?.join();
+    };
+    const low = await press("Home", 36);
+    const more = await press("ArrowRight", 39);
+    const high = await press("End", 35);
+    if (low === more && more === high)
+      say(name, `“${label}” is a slider, but the arrow keys don't move it`);
+    else if (low === high)
+      say(name, `“${label}” is a slider, but Home and End don't move it`);
+  }
+}
 
 const views = [
   ["computer", 1280, 800, false],
@@ -700,7 +992,7 @@ async function visit([name, width, height, phone]) {
           el.matches(
             ":disabled, [aria-disabled=true], [aria-pressed=true], [aria-selected=true], [aria-checked=true], [aria-current]:not([aria-current=false]), [download], [type=submit], label *, [href='#'], [href='#top']",
           ) ||
-          getComputedStyle(el).cursor === "grab" || // a handle is for dragging
+          /grab|resize/.test(getComputedStyle(el).cursor) || // for dragging
           !!document.querySelector("canvas, audio, video");
       }, thing.id);
       await click();
@@ -806,6 +1098,7 @@ async function visit([name, width, height, phone]) {
       else if (!on.shows) say(name, `No focus ring: ${on.name}`);
     }
   }
+  if (name === "phone") await handle(page, name);
   await page.close();
 }
 

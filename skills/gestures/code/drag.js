@@ -17,6 +17,8 @@
  *
  * What it takes care of:
  * - The page still scrolls the other way, and a tap is still a tap.
+ * - Dragged away and back to where they started, it's exactly where it was. Don't add an
+ *   offset of your own, and don't call that a change.
  * - It keeps following outside the element, and ignores a second finger.
  * - Speed is the last moment's, in px/s. Zero if the finger rested first.
  * - `back` is true if it was on its way back when they let go: they changed their
@@ -33,13 +35,28 @@ function drag(el, { axis = "both", start, move, end, when, any, handle = el }) {
   // drags get cancelled after a few pixels.
   handle.style.touchAction = { x: "pan-y", y: "pan-x", both: "none" }[axis];
 
-  const place = (e) => ({
-    x: base.x + (axis === "y" ? 0 : e.clientX - from.x),
-    y: base.y + (axis === "x" ? 0 : e.clientY - from.y),
-    dx: e.clientX - from.x,
-    dy: e.clientY - from.y,
-    event: e,
-  });
+  // The few pixels it took to notice are left out, so it doesn't jump, and given back
+  // over the next ones. So it's right under the finger, and exactly where it was when
+  // the finger goes back to where it started.
+  const place = (e) => {
+    const raw = { x: e.clientX - from.x, y: e.clientY - from.y };
+    const far = {
+      x: Math.abs(raw.x),
+      y: Math.abs(raw.y),
+      both: Math.max(Math.abs(raw.x), Math.abs(raw.y)),
+    }[axis];
+    const left = SLOP * Math.max(0, 1 - (far - SLOP) / 34);
+    const part = far > SLOP ? 1 - left / far : 0;
+    const dx = axis === "y" ? raw.x : raw.x * part;
+    const dy = axis === "x" ? raw.y : raw.y * part;
+    return {
+      x: base.x + (axis === "y" ? 0 : dx),
+      y: base.y + (axis === "x" ? 0 : dy),
+      dx,
+      dy,
+      event: e,
+    };
+  };
 
   function down(e) {
     if (id !== null || e.button !== 0) return;
@@ -73,11 +90,6 @@ function drag(el, { axis = "both", start, move, end, when, any, handle = el }) {
       };
       if (when && !when(way)) return done();
       active = true;
-      // Leave out the few pixels it took to notice, so it doesn't jump, and
-      // nothing more, so a fast finger isn't ahead of it.
-      const part = SLOP / Math.max(dx, dy);
-      from.x += (e.clientX - from.x) * part;
-      from.y += (e.clientY - from.y) * part;
       base = { x: 0, y: 0, ...start?.(e) };
       handle.setPointerCapture(id);
       document.documentElement.style.userSelect = "none";
