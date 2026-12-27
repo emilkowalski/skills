@@ -860,6 +860,7 @@ async function handle(page, name) {
     }
 
     // The keys.
+    await page.load();
     const same = await again();
     if (!same) continue;
     if (!first.focusable) {
@@ -916,8 +917,9 @@ async function handle(page, name) {
     };
     const low = await press("Home", 36);
     const more = await press("ArrowRight", 39);
+    const less = await press("ArrowLeft", 37);
     const high = await press("End", 35);
-    if (low === more && more === high)
+    if (low === more && more === less)
       say(name, `“${label}” is a slider, but the arrow keys don't move it`);
     else if (low === high)
       say(name, `“${label}” is a slider, but Home and End don't move it`);
