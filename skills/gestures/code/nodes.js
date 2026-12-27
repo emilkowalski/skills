@@ -44,9 +44,10 @@ function nodes(
   el.classList.add("nodes");
   el.setAttribute("role", "group");
   el.innerHTML =
-    '<div class="nodes-world"><svg class="nodes-lines" aria-hidden="true"></svg><button type="button" class="nodes-cut" aria-label="Remove this line" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div class="nodes-status" role="status"></div>';
+    '<div class="nodes-world"><svg class="nodes-lines" aria-hidden="true"></svg><svg class="nodes-lines nodes-over" aria-hidden="true"></svg><button type="button" class="nodes-cut" aria-label="Remove this line" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div><div class="nodes-status" role="status"></div>';
   const world = el.firstChild;
   const svg = world.firstChild;
+  const over = svg.nextSibling; // the same lines, faint, on top of boxes in their way
   const cut = world.lastChild;
   const status = el.lastChild;
   const say = (text) => (status.textContent = text);
@@ -81,16 +82,17 @@ function nodes(
     );
     return `M${a.x} ${a.y}C${a.x + pull} ${a.y} ${b.x - pull} ${b.y} ${b.x} ${b.y}`;
   }
-  const path = (d, className) => {
+  const path = (d, className, svg_ = svg) => {
     const p = document.createElementNS(NS, "path");
     p.setAttribute("d", d);
     p.setAttribute("class", className);
-    svg.append(p);
+    svg_.append(p);
     return p;
   };
   let loose = null; // the end of a line that's being drawn
   function lines() {
     svg.replaceChildren();
+    over.replaceChildren();
     cut.hidden = true;
     for (const link of links) {
       const [a, b] = link.map(node);
@@ -99,6 +101,7 @@ function nodes(
       const d = curve(p, q);
       const on = link === line;
       path(d, `nodes-line${on ? " nodes-on" : ""}`);
+      path(d, `nodes-line${on ? " nodes-on" : ""}`, over);
       const tip = path(
         `M${q.x - 9} ${q.y - 5}L${q.x - 1} ${q.y}L${q.x - 9} ${q.y + 5}`,
         `nodes-tip${on ? " nodes-on" : ""}`,

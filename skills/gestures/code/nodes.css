@@ -31,6 +31,12 @@
   max-width: none;
   overflow: visible;
 }
+/* Where a line goes behind a box, you can still follow it. */
+.nodes-over {
+  z-index: 1;
+  opacity: 0.4;
+  pointer-events: none;
+}
 .nodes-line,
 .nodes-tip {
   fill: none;
@@ -110,6 +116,7 @@
 }
 .nodes-cut {
   position: absolute;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 28px;

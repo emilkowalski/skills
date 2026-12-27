@@ -35,15 +35,19 @@
 .wheel::-webkit-scrollbar {
   display: none;
 }
-/* The outline would fade out with the mask, so the band shows the focus. */
+/* An outline would fade out with the mask, so it's drawn around the value in the middle,
+   of this column only: the arrows change that one. */
 .wheel:focus-visible {
+  --ring: linear-gradient(var(--focus, currentColor) 0 0) no-repeat;
   outline: none;
+  background:
+    var(--ring) 0 80px / 100% 2px,
+    var(--ring) 0 118px / 100% 2px,
+    var(--ring) 0 80px / 2px 40px,
+    var(--ring) 100% 80px / 2px 40px;
 }
 .wheel:focus-visible .wheel-row {
   text-decoration: none;
-}
-.wheels:has(.wheel:focus-visible)::before {
-  outline: 2px solid var(--focus, currentColor);
 }
 .wheel-row {
   height: 40px;

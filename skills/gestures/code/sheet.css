@@ -28,6 +28,10 @@
   height: 36px;
   cursor: grab;
 }
+.sheet-grip:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
 .sheet-grip::before {
   content: "";
   width: 36px;

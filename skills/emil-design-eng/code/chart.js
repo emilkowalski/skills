@@ -239,8 +239,16 @@ function chart(
     const left = right ? x(i) + 14 : x(i) - 14 - w;
     const high = y(p.value) - tip.offsetHeight / 2;
     const up = svg.getBoundingClientRect().top - el.getBoundingClientRect().top;
-    tip.style.left = `${Math.max(0, Math.min(wide - w, left))}px`;
-    tip.style.top = `${up + Math.max(0, Math.min(box.top + box.height - tip.offsetHeight, high))}px`;
+    const h = tip.offsetHeight;
+    if (right || left >= 0) {
+      tip.style.left = `${left}px`;
+      tip.style.top = `${up + Math.max(0, Math.min(box.top + box.height - h, high))}px`;
+      return;
+    }
+    // On a phone there's no room beside it. Above it then, or under it, never on it.
+    const above = y(p.value) - 16 - h;
+    tip.style.left = `${Math.max(0, Math.min(wide - w, x(i) - w / 2))}px`;
+    tip.style.top = `${up + (above > -h / 2 ? above : y(p.value) + 16)}px`;
   }
   /* A part of it, from one point to another. */
   let part = null; // [start, end], in the order it was dragged

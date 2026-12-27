@@ -11,8 +11,11 @@
  *   toast("Sorted as Business", { id: "undo", action });   // takes the place of the last "undo"
  *   toast.close("undo");
  *
- * Give toasts with an Undo an `id`, so there's one, for the last thing they did. Close it
- * when that is undone some other way. When buttons or a [data-clear] are where it would
+ * Give toasts with an Undo an `id`, so there's one, and `many`, or the second of two quick
+ * ones takes away the Undo of the first. With it, one Undo brings back all of them:
+ *   toast(`${name} archived`, { id: "archive", many: (n) => `${n} archived`,
+ *     action: { label: "Undo", run: () => putBack(item) } });
+ * Close it when that is undone some other way. When buttons or a [data-clear] are where it would
  * come up and can't be scrolled away, it comes in at the top instead.
  *
  * From the keyboard: ⌘Z or Ctrl+Z presses its Undo, and it waits while somebody is on the
@@ -152,9 +155,22 @@ const toasts = (() => {
   }
 
   function toast(text, options = {}) {
-    let { time = 4000, action, id } = options;
+    let { time = 4000, action, id, many } = options;
     const same = id !== undefined && items.find((t) => t.id === id);
-    if (same) return same.update(text, { time, action });
+    if (same && many && action && same.runs.length) {
+      // The newest is undone first, so everything finds its old place.
+      const runs = [action.run, ...same.runs];
+      same.update(many(runs.length), {
+        time,
+        action: { ...action, run: () => runs.forEach((run) => run()) },
+      });
+      same.runs = runs;
+      return same;
+    }
+    if (same) {
+      same.runs = many && action ? [action.run] : [];
+      return same.update(text, { time, action });
+    }
     const el = document.createElement("li");
     el.className = "toast";
     const body = document.createElement("div");
@@ -190,6 +206,7 @@ const toasts = (() => {
     const t = {
       el,
       id,
+      runs: many && action ? [action.run] : [],
       height: 0,
       pause() {
         if (!timer) return;

@@ -388,6 +388,9 @@ function trim(
       ? `${icon('<path d="M6.5 4.5v11l9-5.5z" fill="currentColor"/>')}Play`
       : `${icon('<path d="M7 5v10M13 5v10"/>')}Pause`);
   function tick() {
+    // The start moved past it: it goes on from there, never outside the piece.
+    if (!sound.paused && !sound.seeking && sound.currentTime < a - 0.05)
+      sound.currentTime = a;
     if (sound.currentTime >= b) {
       sound.pause();
       sound.currentTime = a;

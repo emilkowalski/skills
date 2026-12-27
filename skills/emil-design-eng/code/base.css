@@ -24,6 +24,11 @@ body {
   outline-offset: 2px;
 }
 
+/* A heading that gets the focus when something opens isn't something to press. */
+:is(h1, h2, h3, p, dialog)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* An iPhone zooms the whole page into any field under 16px. */
 input,
 textarea,

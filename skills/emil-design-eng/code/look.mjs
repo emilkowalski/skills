@@ -687,6 +687,53 @@ function unseen() {
     ? all[0].textContent.trim().replace(/\s+/g, " ").slice(0, 50)
     : null;
 }
+/** The button that already does it, if that's what has the focus in an open dialog. */
+function hasty() {
+  const el = document.activeElement;
+  const dialog = el?.closest("dialog:modal");
+  if (!dialog || el.localName !== "button" || el.ariaLabel) return null;
+  const text = el.textContent.trim();
+  const all = [...dialog.querySelectorAll("button")].filter((b) =>
+    b.checkVisibility({ visibilityProperty: true }),
+  );
+  if (/\b(close|cancel|back|keep|no|not|never|done|ok|okay)\b/i.test(text))
+    return null;
+  return all.length < 4 && !dialog.querySelector("input, select, textarea")
+    ? text.slice(0, 40)
+    : null;
+}
+/** Goes to every section that's linked to, and looks if its heading can be read there. */
+async function jumps() {
+  const seen = new Set();
+  for (const a of document.querySelectorAll('a[href^="#"]')) {
+    const id = decodeURIComponent(a.hash.slice(1));
+    const target = id && document.getElementById(id);
+    if (/^(top|main|content)/i.test(id)) continue;
+    if (!target?.checkVisibility() || seen.has(id) || seen.size === 6) continue;
+    seen.add(id);
+    const head = /^H[1-6]$/.test(target.tagName)
+      ? target
+      : target.querySelector("h1, h2, h3, h4");
+    if (!head?.checkVisibility()) continue;
+    target.scrollIntoView({ behavior: "instant" });
+    await new Promise((r) => setTimeout(r, 60));
+    const r = head.getBoundingClientRect();
+    if (r.top > innerHeight) continue;
+    const top = document.elementFromPoint(
+      r.left + Math.min(12, r.width / 2),
+      r.top + 5,
+    );
+    let lid = null;
+    for (let n = top; n; n = n.parentElement)
+      if (/fixed|sticky/.test(getComputedStyle(n).position)) lid = n;
+    if (r.top < 0 || (lid && !lid.contains(head))) {
+      scrollTo({ top: 0, behavior: "instant" });
+      return `#${id} ends up with “${head.textContent.trim().slice(0, 40)}” behind the bar at the top. Give the sections a scroll-margin-top as high as that bar`;
+    }
+  }
+  scrollTo({ top: 0, behavior: "instant" });
+  return null;
+}
 /** How far down the page the place of something is. Being dragged doesn't change that. */
 function place(id) {
   let el = document.querySelector(`[data-look="${id}"]`)?.parentElement;
@@ -984,6 +1031,10 @@ async function visit([name, width, height, phone]) {
   await page.run((w) => (window.__width = w), width);
   for (const what of (await page.run(probe, phone)) ?? []) say(name, what);
   await page.picture(`${name.replaceAll(" ", "-")}.png`);
+  if (name !== "phone on its side") {
+    const behind = await page.run(jumps);
+    if (behind) say(name, behind);
+  }
   if (name === "phone") {
     await page.run(() =>
       scrollTo({ top: innerHeight * 0.9, behavior: "instant" }),
@@ -1060,6 +1111,12 @@ async function visit([name, width, height, phone]) {
       if (now > before) {
         for (const what of (await page.run(probe, false)) ?? [])
           say(`after “${thing.name}”`, what);
+        const eager = await page.run(hasty);
+        if (eager)
+          say(
+            `after “${thing.name}”`,
+            `The focus starts on “${eager}”, so pressing Enter twice does it before anyone read what it says. Start on the heading: tabindex="-1" autofocus`,
+          );
         // The same thing, open on a small phone.
         const size = async (w, h) => {
           await page.cdp("Emulation.setDeviceMetricsOverride", {

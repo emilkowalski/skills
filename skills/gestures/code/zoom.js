@@ -323,6 +323,20 @@ function zoom(
     e.preventDefault();
     e.stopPropagation();
   });
+  // Tab to something inside brings it into view. The browser would scroll the frame.
+  target.addEventListener("focusin", (e) => {
+    frame.scrollTop = frame.scrollLeft = 0;
+    if (fingers.size || !e.target.matches(":focus-visible")) return;
+    const f = box();
+    const r = e.target.getBoundingClientRect();
+    const by = (from, to, low, high) =>
+      to - from > high - low - 32 || (from >= low + 8 && to <= high - 8)
+        ? 0
+        : (low + high) / 2 - (from + to) / 2;
+    const x = by(r.left, r.right, f.left, f.right);
+    const y = by(r.top, r.bottom, f.top, f.bottom);
+    if (x || y) settle({ s: now.s, x: now.x + x, y: now.y + y });
+  });
   new ResizeObserver(() => {
     if (fingers.size) return;
     stop();

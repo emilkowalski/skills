@@ -40,6 +40,7 @@ function command(
   input.placeholder = placeholder;
   input.setAttribute("aria-label", placeholder);
   box.setAttribute("aria-label", placeholder);
+  box.tabIndex = -1; // a list that scrolls would be a stop for Tab
   let rows = []; // [item, element]
   let at = 0;
 
@@ -258,7 +259,13 @@ function command(
     if (to !== undefined) {
       e.preventDefault();
       light(to);
-    } else if (e.key === "Enter" && e.target === input) {
+    } else if (e.key === "Tab") {
+      // Between the field and Close, or the keys would end up nowhere.
+      e.preventDefault();
+      const close = dialog.querySelector(".command-close");
+      const there = e.target === input && close.checkVisibility();
+      (there ? close : input).focus();
+    } else if (e.key === "Enter" && !e.target.closest("button")) {
       e.preventDefault();
       if (rows[at]) run(rows[at][0]);
     }

@@ -12,7 +12,8 @@
  * - Keyboard: Space or Enter on the handle picks it up, arrows move it, Space
  *   drops it, Escape puts it back.
  * - The picked up item has data-lifted: give it a shadow and scale(1.02).
- * - `changed` is called once, when it's dropped somewhere else.
+ * - `changed` is called once, when it's dropped somewhere else. Its second argument is the
+ *   one they moved, for a message like "Moved Socks to 3".
  */
 function reorder(list, { handle, changed = () => {} } = {}) {
   const rows = () => [...list.children].filter((el) => !el.hidden);
@@ -141,7 +142,7 @@ function reorder(list, { handle, changed = () => {} } = {}) {
       s.to(0, home).then((arrived) => arrived && (li.style.zIndex = ""));
       li.removeAttribute("data-lifted");
       const at = rows().indexOf(li);
-      if (keep && at !== first) changed(rows());
+      if (keep && at !== first) changed(rows(), li);
       return at;
     };
 

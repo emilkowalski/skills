@@ -130,7 +130,9 @@ These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and th
 - **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. A hint or a message above it gets a `min-height` for its longest text on a phone, usually two lines. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
 - **It stays under the finger.** If a control changes what's above it, like a timeline under a text, that part gets a fixed height and scrolls by itself. Otherwise the control runs away while they drag it.
 - **The focus never lands on Undo by itself.** If the button they pressed is gone, focus the text that says what happened, with `tabindex="-1"`. On Undo, a second quick Enter takes it all back.
-- **One Undo, for the last thing.** Give those toasts the same `id`, and close it when they take it back another way. Three Undos on top of each other cover the page, and nobody knows which is which.
+- **One Undo, for everything they just did.** Give those toasts the same `id` and `many: (n) => `${n} archived``: two quick ones become "2 archived", and Undo brings back both. Close it when they take it back another way. After an Undo, no text on the page still says that it happened, also not the one for screen readers.
+- **What was moved last lies on top**, also after they let go, and also when it was several.
+- **What they're choosing for stays in view.** When a swiped row shows choices, its name is still there: put them under it, or over half of it at most.
 - **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
 - **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
 - **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
