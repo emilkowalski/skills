@@ -26,11 +26,12 @@ const toasts = (() => {
   let open = false;
   let dir = 1; // -1 when they come in at the top
 
-  /** Is there something to press in the corner, that stays there? */
+  /** Is there something to press in the corner, that stays there? 2 is where people aim. */
   function taken(top) {
     const wide = Math.min(356, innerWidth - 32);
     const more =
       document.documentElement.scrollHeight - scrollY - innerHeight > 80;
+    let most = 0;
     for (const x of [0.08, 0.3, 0.5, 0.7, 0.92])
       for (const y of [24, 44, 64]) {
         const hit = document
@@ -42,11 +43,12 @@ const toasts = (() => {
             "button, a, input, select, textarea, [tabindex='0'], [data-clear]",
           );
         if (!hit || hit.offsetHeight > innerHeight / 2) continue;
-        if (!more || top) return true;
+        if (hit.matches("[data-clear]")) return 2;
+        if (!more || top) most = 1;
         for (let n = hit; n; n = n.parentElement)
-          if (/fixed|sticky/.test(getComputedStyle(n).position)) return true;
+          if (/fixed|sticky/.test(getComputedStyle(n).position)) most = 1;
       }
-    return false;
+    return most;
   }
 
   function box() {
@@ -222,7 +224,7 @@ const toasts = (() => {
     };
 
     if (!items.length) {
-      dir = taken(false) && !taken(true) ? -1 : 1;
+      dir = taken(false) > taken(true) ? -1 : 1;
       box().toggleAttribute("data-top", dir < 0);
     }
     items.unshift(t);

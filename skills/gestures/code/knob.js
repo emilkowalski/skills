@@ -10,6 +10,9 @@
  *   .knob-mark { position: absolute; inset: 0; rotate: var(--turn); }   // put the line at its top
  *   // an arc around it: conic-gradient(from 225deg, orange calc(var(--share) * 270deg), #333 0 270deg, transparent 0)
  *
+ * Keep the mark at the edge, in the outer fifth, so it never runs through a number in the
+ * middle.
+ *
  * It sets --turn, from -135deg to 135deg, and --share, from 0 to 1. Double click
  * goes back to the first value.
  */

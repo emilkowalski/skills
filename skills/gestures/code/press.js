@@ -72,10 +72,11 @@ function press(el, list, { button, time = 420, row = false } = {}) {
       // Above it, so the finger doesn't cover what it's choosing.
       const r = el.getBoundingClientRect();
       const high = r.top - h - 8;
-      const at = high > 8 ? high : Math.min(innerHeight - h - 8, y + 36);
+      const above = high > 44; // its name shows over it
+      const at = above ? high : Math.min(innerHeight - h - 8, y + 36);
       menu.style.left = `${left}px`;
       menu.style.top = `${at}px`;
-      menu.style.transformOrigin = `${x - left}px ${high > 8 ? "100%" : "0"}`;
+      menu.style.transformOrigin = `${x - left}px ${above ? "100%" : "0"}`;
       const go =
         items().find((i) => i.hasAttribute("data-chosen")) ?? items()[0];
       return (focus ? go : menu).focus({ preventScroll: true });

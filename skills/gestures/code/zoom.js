@@ -296,7 +296,7 @@ function zoom(
   );
   frame.addEventListener("keydown", (e) => {
     if (e.target !== frame || e.metaKey || e.ctrlKey) return;
-    const step = 48;
+    const step = 96;
     const way = {
       ArrowLeft: [step, 0],
       ArrowRight: [-step, 0],

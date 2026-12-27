@@ -14,7 +14,7 @@
  * - data-x and data-y are its place in px. It keeps them up to date, as well as
  *   data-z, the order they lie in. What you touch comes to the front.
  * - Don't make up places. Without data-x and data-y each one gets a free spot on
- *   any screen: do that for the ones you start with and for new ones. Places you
+ *   any screen, and six is as many as fit on a phone with a bin: do that for the ones you start with and for new ones. Places you
  *   pick yourself, or fractions of the width, end up as a pile on a phone.
  * - They can't get lost: they stay inside the canvas, also when it gets smaller.
  * - Keys, on an item: arrows move it by 8px, with Shift by 1, Delete calls

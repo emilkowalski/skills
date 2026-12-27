@@ -23,6 +23,7 @@ function versions(
   el,
   { list, at = list.length - 1, changed = () => {}, restore } = {},
 ) {
+  list = [...list]; // yours may grow on its own
   const arrow = (d) =>
     `<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   el.classList.add("versions");

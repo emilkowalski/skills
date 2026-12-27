@@ -53,14 +53,15 @@ function split(
   const query = typeof vertical === "string" ? matchMedia(vertical) : null;
   const up = () => (query ? query.matches : vertical);
   const all = () => (up() ? box.offsetHeight : box.offsetWidth);
-  const low = () => Math.min(min, up() ? 120 : min);
+  // On top of each other there's less room, but a title and some lines still fit.
+  const low = () => (up() ? Math.min(Math.max(min, 200), all() * 0.35) : min);
   // The other one stays usable too, however big max is.
   const top = () =>
     Math.max(
       low(),
       Math.min(
         up() ? Infinity : max,
-        all() - Math.min(up() ? 120 : rest, all() * 0.45),
+        all() - Math.min(up() ? 200 : rest, all() * (up() ? 0.35 : 0.45)),
       ),
     );
   const usual = () => (query?.matches ? all() / 2 : size);

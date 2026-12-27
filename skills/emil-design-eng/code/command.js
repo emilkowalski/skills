@@ -277,7 +277,9 @@ function command(
   });
   addEventListener("keydown", (e) => {
     if (e.key.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
-    if (mac ? !e.metaKey : !e.ctrlKey) return;
+    // On a Mac Ctrl K also works, except in a field, where it deletes the rest of the line.
+    const field = e.target.closest?.("input, textarea, [contenteditable]");
+    if (!(mac ? e.metaKey || (e.ctrlKey && !field) : e.ctrlKey)) return;
     e.preventDefault();
     if (dialog.open) dialog.close();
     else if (!document.querySelector("dialog:modal")) show();

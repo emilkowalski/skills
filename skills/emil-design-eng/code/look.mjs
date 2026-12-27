@@ -446,6 +446,18 @@ function probe(phone) {
     if (img.complete && !img.naturalWidth)
       out.push(`Picture didn't load: ${name(img)}`);
 
+  /* A file field that's hidden, with only its label to click. */
+  for (const f of document.querySelectorAll("input[type=file]"))
+    if (
+      !f.checkVisibility({ visibilityProperty: true }) &&
+      [...(f.labels ?? [])].some(
+        (n) => seen(n) && n.tabIndex < 0 && !n.querySelector("button"),
+      )
+    )
+      out.push(
+        `The keyboard can't reach “${f.labels[0].textContent.trim().slice(0, 40)}”. Hide the field with opacity: 0 and not display: none, or use a button that calls input.click()`,
+      );
+
   /* Things to press. */
   const press =
     "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=slider], [role=tab], [role=menuitem], [role=switch]";
