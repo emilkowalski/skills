@@ -363,6 +363,55 @@ function probe(phone) {
       break;
     }
   }
+  /* A short word or a price in two pieces: "Rem-ove", "$4 62". */
+  for (const el of all) {
+    if (el.closest("svg, pre, code") || getComputedStyle(el).hyphens === "auto")
+      continue;
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      for (const word of n.textContent.matchAll(/[^\s\-–—/]{2,14}/g)) {
+        const range = document.createRange();
+        range.setStart(n, word.index);
+        range.setEnd(n, word.index + word[0].length);
+        const tops = [...range.getClientRects()].map((r) => Math.round(r.top));
+        const whole = /\s|^$|[-–—/]/;
+        const next = n.textContent[word.index + word[0].length] ?? "";
+        if (new Set(tops).size > 1 && whole.test(next)) {
+          out.push(
+            `“${word[0]}” breaks in the middle, there's no room: ${name(el)}`,
+          );
+          break;
+        }
+      }
+    }
+  }
+  /* What's in a field doesn't fit in it. */
+  for (const el of all) {
+    if (
+      !el.matches(
+        "select, input:not([type])" +
+          ["text", "search", "email", "tel", "number", "date", "url"]
+            .map((t) => `, input[type=${t}]`)
+            .join(""),
+      )
+    )
+      continue;
+    const s = getComputedStyle(el);
+    const text =
+      el.localName === "select"
+        ? el.selectedOptions[0]?.textContent.trim()
+        : el.type === "date"
+          ? ""
+          : el.value || el.placeholder;
+    if (!text) continue;
+    pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const room =
+      el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (pen.measureText(text).width > room + 3)
+      out.push(
+        `“${text.slice(0, 40)}” doesn't fit in its ${el.localName === "select" ? "select" : "field"}: ${name(el)}`,
+      );
+  }
   /* Links to nowhere. */
   for (const a of all.filter((el) => el.matches("a[href]"))) {
     const href = a.getAttribute("href");

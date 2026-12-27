@@ -1,0 +1,140 @@
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 4px 0 calc(4px + var(--level, 0) * 24px);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tree-name {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.tree-fold {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+}
+.tree-fold svg {
+  transition: rotate 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tree-row[aria-expanded="true"] .tree-fold svg {
+  rotate: 90deg;
+}
+.tree-row:not([aria-expanded]) .tree-fold {
+  visibility: hidden;
+}
+.tree-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  opacity: 0.45;
+  cursor: grab;
+}
+.tree-row:focus-visible {
+  outline-offset: -2px;
+}
+.tree-row[data-lifted] {
+  opacity: 0.35;
+}
+.tree-row[data-into] {
+  background: color-mix(in srgb, var(--tree, #2563eb) 12%, transparent);
+}
+.tree-copy {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  background: var(--tree-back, #fff);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 10px 24px rgb(0 0 0 / 0.18);
+  list-style: none;
+  pointer-events: none;
+  opacity: 1;
+}
+.tree-copy[data-more]::after {
+  content: attr(data-more);
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 11px;
+  background: var(--tree, #2563eb);
+  color: #fff;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: center;
+}
+/* Where it lands, without taking any room. */
+.tree-mark {
+  position: relative;
+  z-index: 1;
+  height: 3px;
+  margin: -1.5px 8px -1.5px calc(8px + var(--level, 0) * 24px);
+  border-radius: 2px;
+  background: var(--tree, #2563eb);
+  pointer-events: none;
+}
+.tree-mark::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: inherit;
+}
+.tree-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) {
+  .tree-row:hover,
+  .tree-fold:hover {
+    background: rgb(127 127 127 / 0.12);
+  }
+}
+@media (pointer: coarse) {
+  .tree-row {
+    min-height: 44px;
+  }
+  .tree-fold,
+  .tree-grip {
+    width: 40px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-fold svg {
+    transition: none;
+  }
+}

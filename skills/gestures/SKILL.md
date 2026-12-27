@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, scrubbing through versions — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, version history, dragging into groups, connecting nodes, nested lists, 360° views, magnifiers — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
 # Gestures
@@ -74,6 +74,14 @@ Gestures look easy and are full of things you only notice with a finger on the g
 | Star rating | `stars.js` | `stars(el, { value, changed })` |
 | Upload by dropping files | `files.js` | `files(el, { accept, max, upload })` |
 | Blocks in rows on a timeline: clips, bookings, a plan | `timeline.js` | `timeline(el, { rows, items, to, unit, changed })` |
+| Drag things into groups: seats, teams, a week, a basket | `drop.js` | `drop(el, { items, zones, accepts, changed })` |
+| Boxes connected by lines: a flow, an automation | `nodes.js` | `nodes(el, { nodes, links, changed })` |
+| Nested list: pages, folders, an outline | `tree.js` | `tree(ul, { items, changed, open })` |
+| Something small that floats and snaps to a corner | `corners.js` | `corners(el, { at, keep, changed })` |
+| Turn a product around, 360° | `spin.js` | `spin(el, { draw, frames, label })` |
+| Magnifier over a picture | `loupe.js` | `loupe(el)` |
+| Videos or clips you swipe through, full height | `feed.js` | `feed(el, { previous, next, changed })` |
+| Scratch card | `scratch.js` | `scratch(el, { button, done })` |
 | Swatches or cards that spread out like a fan | `fan.js` | `fan(el, { label, changed })` |
 
 These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and the paste script knows them too:

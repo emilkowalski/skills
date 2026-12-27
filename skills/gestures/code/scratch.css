@@ -1,0 +1,34 @@
+.scratch {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.scratch > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    opacity 400ms ease,
+    visibility 0s 400ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.scratch > canvas:active {
+  cursor: grabbing;
+}
+.scratch[data-done] > canvas {
+  opacity: 0;
+  visibility: hidden;
+}
+.scratch:not([data-done]) > canvas {
+  transition: none;
+}
+.scratch-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

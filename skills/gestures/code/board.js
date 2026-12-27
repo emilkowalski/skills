@@ -296,7 +296,7 @@ function board(el, { changed = () => {}, open } = {}) {
       when: ({ type, target }) =>
         type === "mouse" &&
         !grip?.contains(target) &&
-        !target.closest("a, button"),
+        !target.closest("a, button:not([data-open])"),
     });
     card.style.touchAction = ""; // fingers scroll from here
 

@@ -212,6 +212,17 @@ function command(
     else input.removeAttribute("aria-activedescendant");
     if (scroll) el?.scrollIntoView({ block: "nearest" });
   }
+  // Scrolled away with the wheel, Enter would open something nobody sees.
+  box.addEventListener("scroll", () => {
+    const see = box.getBoundingClientRect();
+    const inside = ([, el]) => {
+      const r = el.getBoundingClientRect();
+      return r.top >= see.top - 4 && r.bottom <= see.bottom + 4;
+    };
+    if (!rows[at] || inside(rows[at])) return;
+    const seen = rows.map((r, i) => (inside(r) ? i : -1)).filter((i) => i >= 0);
+    if (seen.length) light(at < seen[0] ? seen[0] : seen.at(-1), false);
+  });
   function run(item) {
     dialog.close();
     recent = [item.label, ...recent.filter((l) => l !== item.label)].slice(

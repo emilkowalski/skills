@@ -1,0 +1,17 @@
+.corners {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  margin: 0;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.corners[data-dragging] {
+  cursor: grabbing;
+}
+.corners :is(img, video, svg) {
+  -webkit-user-drag: none;
+}
