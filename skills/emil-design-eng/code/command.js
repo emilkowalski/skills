@@ -239,6 +239,9 @@ function command(
     input.value = "";
     draw();
     dialog.showModal();
+    // A list keeps its place while it's closed, so only now it can go to the top.
+    box.scrollTop = 0;
+    light(0);
     input.focus();
   }
 

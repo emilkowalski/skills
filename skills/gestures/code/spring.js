@@ -6,6 +6,7 @@
  *   y.to(300);              // go there
  *   y.to(0, 1200);          // go there, leaving at 1200 px/s
  *   y.set(n);               // follow a finger: be there now
+ *   y.to(y.goal() + 10);    // the arrow keys: add to where it's going, or quick presses get lost
  *   drag(sheet, { start: () => ({ y: y.grab() }), … })
  *
  * `await y.to(n)` is true when it arrived, false if something else took over.
@@ -53,6 +54,7 @@ function spring(value, draw, { duration = 0.35, bounce = 0 } = {}) {
   draw(value);
   return {
     get: () => value,
+    goal: () => target,
     /** Stops it where it is, and says where that is. */
     grab() {
       halt(false);

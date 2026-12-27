@@ -1099,6 +1099,24 @@ async function visit([name, width, height, phone]) {
       await page.run(() => 1);
       await page.key("Escape", "Escape", 27);
     }
+    /* With less motion asked for, does it still move by itself? */
+    await page.cdp("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await page.load();
+    await wait(800);
+    const look = async () =>
+      (await page.cdp("Page.captureScreenshot", { format: "png" }))?.data;
+    const read = () => page.run(words);
+    const [one, said] = [await look(), await read()];
+    await wait(700);
+    const [other, says] = [await look(), await read()];
+    if (one !== other && `${said}` === `${says}`)
+      say(
+        name,
+        "Something moves by itself, also for people who asked for less motion. Stop it for them with prefers-reduced-motion",
+      );
+    await page.cdp("Emulation.setEmulatedMedia", { features: [] });
     /* Only the keyboard. */
     await page.load();
     page.doing("tabbing through it");

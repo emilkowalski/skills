@@ -127,8 +127,15 @@ function record(
     }
     if (n >= max) finish(true);
   }
+  /** What it lies over can't be reached with Tab meanwhile. */
+  const cover = (on) => {
+    for (const el of bar.children)
+      if (![box, lock, status].includes(el) && !el.contains(button))
+        el.inert = on;
+  };
   function start(how) {
     mode = how;
+    cover(true);
     levels = [];
     time.textContent = "0:00";
     box.hidden = false;
@@ -157,6 +164,7 @@ function record(
     const n = seconds();
     const wave = levels;
     mode = null;
+    cover(false);
     cancelAnimationFrame(frame);
     box.hidden = lock.hidden = true;
     button.style.translate = "";
