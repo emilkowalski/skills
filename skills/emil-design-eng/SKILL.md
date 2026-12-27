@@ -28,11 +28,13 @@ You are a senior design engineer building the thing yourself. In a world where e
   | Chart, lines or bars | [chart.js](code/chart.js) |
   | ⌘K command menu, quick switcher | [command.js](code/command.js) |
   | Date picker, a stay, a date range | [dates.js](code/dates.js) |
+  | Quantity with − and + | `stepper.js` |
+  | Pages or folders in a nested list | `tree.js` |
   | Rows that open underneath, FAQ | [fold.js](code/fold.js) |
   | Board with columns, a list you reorder | `board.js`, `reorder.js` |
   | Audio player, before/after, carousel, slider, uploads | `player.js`, `slider.js`, `carousel.js`, `files.js` |
 
-  The ones without a link are in the `gestures` skill, in `../gestures/code/`, with a table of thirty more.
+  The ones without a link are in the `gestures` skill, in `../gestures/code/`, with a table of forty more.
 - **Don't type these files, paste them.** In a page of plain HTML, put `<!-- paste: base.css popups.js -->` in the `<head>`, before your own `<style>`, and run `node <this skill's folder>/code/paste.mjs index.html`. It brings what they need, from the `gestures` skill too. If you can't run it, read them and paste them in unchanged.
 - **In plain HTML, your own code goes in `<script type="module">`** at the end of the body. In a plain script, a `const top`, `name` or `status` clashes with the browser's own and nothing on the page works.
 - **Several things moving together** is `choreograph`. Motion that's already there, across a diff or an app, is `improve-animations`.
@@ -53,10 +55,11 @@ Start with [code/base.css](code/base.css), before your own CSS, or check that th
 - **Readable means 4.5 to 1**, for every text, also the small gray one, placeholders, and white on a colored button. On white, gray text is `#6b6b6b` or darker; on `#f5f5f5`, `#666` or darker; on `#111`, `#949494` or lighter. White text needs a background at least as dark as `#2563eb`, `#15803d`, `#b45309` or `#dc2626`. When you use a tint behind text of the same color, make the text two steps darker.
 - **Everything you can press is at least 44px high on touch**, 32px at the least with a mouse. For links in a footer or a nav, padding does it: `padding-block: 12px`.
 - **Numbers that change or line up** get `font-variant-numeric: tabular-nums`.
-- **Works at 375px**: no sideways scrolling, grids fall back to one column of `minmax(0, 1fr)` (a bare `1fr` or `auto` grows with a toolbar or a long word inside it), long words break with `overflow-wrap: anywhere`, and rows of buttons wrap.
+- **Works at 375px, and nothing breaks at 320px**: no sideways scrolling, grids fall back to one column of `minmax(0, 1fr)` (a bare `1fr` or `auto` grows with a toolbar or a long word inside it), long words break with `overflow-wrap: anywhere`, prices and buttons in a row get `flex: none` so they stay in one piece, two fields next to each other go under each other, and rows of buttons wrap.
 - **Real elements**: `button` for actions, `a` for places, `label` for every field, a heading per section in order, `aria-label` on icon buttons.
 - **Pictures show something.** No photos at hand? Draw what each one shows as an SVG scene, a different one per picture. A gradient or a gray box looks like a page that failed to load.
 - **Everything you can press does something you can see, all the way.** "Start free trial" opens a dialog that asks for an email, and says what happens next. A filter filters, "Sign out" shows a signed out screen with a way back in. What you don't build isn't on the page: no toast that says it's only a demo, no link to a page that doesn't exist, no `href="#"`.
+- **Everything on the page knows about everything else.** Search finds what they just added, a filter also counts for what they pinned or kept, a number that changes in one place changes in the list and the total too. Go through each pair of features once and ask what one does to the other.
 - **What covers the page goes away again**: with Escape, with a press beside it, and with a button you can see. That includes a sidebar on a phone.
 - **What's shortened in a row is whole somewhere.** A query, an address or a title that ends in "…" is there in full once it's open.
 - **What people make or set is still there after a reload.** Save it in `localStorage`, in a `try`, when there's no server.
