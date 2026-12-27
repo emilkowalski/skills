@@ -49,26 +49,39 @@ const pictures = join(process.cwd(), ".look");
 mkdirSync(pictures, { recursive: true });
 writeFileSync(join(pictures, ".gitignore"), "*\n");
 const saved = new Set();
-// A few profiles that get used again, so nothing piles up.
-const profile = join(tmpdir(), `look-chrome-${process.pid % 32}`);
-mkdirSync(profile, { recursive: true });
 
 /* ------------------------------- Chrome -------------------------------- */
 
-const child = spawn(
-  chrome,
-  [
-    "--headless=new",
-    "--remote-debugging-port=0",
-    `--user-data-dir=${profile}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--mute-audio",
-    "--hide-scrollbars",
-    "about:blank",
-  ],
-  { stdio: ["ignore", "ignore", "pipe"] },
-);
+let child;
+/** Its address, or null if it didn't start. */
+function start(n) {
+  // A few profiles that get used again, so nothing piles up.
+  const profile = join(tmpdir(), `look-chrome-${n % 32}`);
+  mkdirSync(profile, { recursive: true });
+  child = spawn(
+    chrome,
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--mute-audio",
+      "--hide-scrollbars",
+      "about:blank",
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  return new Promise((done) => {
+    let text = "";
+    child.stderr.on("data", (d) => {
+      text += d;
+      const found = text.match(/ws:\/\/\S+/);
+      if (found) done(found[0]);
+    });
+    child.on("exit", () => done(null));
+  });
+}
 const quit = (code) => {
   child.kill();
   process.exit(code);
@@ -78,15 +91,10 @@ setTimeout(() => {
   report();
   quit(1);
 }, 120_000).unref();
-const address = await new Promise((done) => {
-  let text = "";
-  child.stderr.on("data", (d) => {
-    text += d;
-    const found = text.match(/ws:\/\/\S+/);
-    if (found) done(found[0]);
-  });
-  child.on("exit", () => done(null));
-});
+let address = null;
+// Another one of these may be using the same profile.
+for (let i = 0; !address && i < 5; i++)
+  address = await start(process.pid + i * 7);
 if (!address) {
   console.log("Chrome didn't start. Go through the checklist by hand.");
   process.exit(0);
@@ -115,8 +123,12 @@ const send = (method, params = {}, sessionId, ms = 8000) =>
   });
 
 const found = []; // [where, what]
+/** Three of the same kind are enough to see what's wrong. */
+const kind = (what) => what.replace(/“[^”]*”/g, "").replace(/\d+/g, "");
 const say = (where, what) => {
-  if (!found.some((f) => f[1] === what)) found.push([where, what]);
+  if (found.some((f) => f[1] === what)) return;
+  if (found.filter((f) => kind(f[1]) === kind(what)).length < 3)
+    found.push([where, what]);
 };
 
 async function open(name, width, height, phone) {
@@ -403,7 +415,10 @@ function probe(phone) {
         : el.type === "date"
           ? ""
           : el.value || el.placeholder;
-    if (!text) continue;
+    const short = el.type === "date" && el.clientWidth < 128;
+    if (short)
+      out.push(`The date doesn't fit in its field, give it 140px: ${name(el)}`);
+    if (!text || el.readOnly) continue;
     pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const room =
       el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
@@ -630,7 +645,15 @@ async function visit([name, width, height, phone]) {
     const list = (await page.run(things, "press")) ?? [];
     let shots = 0;
     for (const thing of list.slice(0, 30)) {
-      const at = await page.run(spot, thing.id);
+      let at = await page.run(spot, thing.id);
+      // What was open may still be on its way out.
+      if (
+        !at &&
+        (await page.run(() => !!document.querySelector("dialog[open]")))
+      ) {
+        await wait(500);
+        at = await page.run(spot, thing.id);
+      }
       if (at === null || at === undefined) continue;
       page.doing(`pressing “${thing.name}”`);
       const click = async () => {
@@ -679,9 +702,26 @@ async function visit([name, width, height, phone]) {
         () => document.querySelectorAll("dialog[open], :popover-open").length,
       );
       if (now > before && shots < 3) await page.picture(`open-${++shots}.png`);
-      if (now > before)
+      if (now > before) {
         for (const what of (await page.run(probe, false)) ?? [])
           say(`after “${thing.name}”`, what);
+        // The same thing, open on a small phone.
+        const size = async (w, h) => {
+          await page.cdp("Emulation.setDeviceMetricsOverride", {
+            width: w,
+            height: h,
+            deviceScaleFactor: 1,
+            mobile: false,
+          });
+          await page.run((n) => (window.__width = n), w);
+          await wait(250);
+        };
+        await size(320, 568);
+        for (const what of (await page.run(probe, false)) ?? [])
+          say(`after “${thing.name}” on a small phone`, what);
+        if (shots <= 3) await page.picture(`open-${shots}-small-phone.png`);
+        await size(width, height);
+      }
       await page.key("Escape", "Escape", 27);
       await wait(120);
       await click();
