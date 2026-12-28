@@ -48,11 +48,11 @@ Never present motion options as a menu. Make the call, state the reasoning in on
 
 If the request fails this gate, say so plainly and don't write the animation. Offer the non-motion alternative (instant state change, a static affordance) instead.
 
-**When motion is what they asked for, it has already passed.** Then make it the best thing on the page:
+**When motion is the point, it has already passed**: a celebration, a toy, a showcase, a component that's all about how it moves. The word "animate" alone isn't enough, so a command palette still gets nothing. Then make it the best thing on the page:
 
 - **One thing becomes the next.** Don't fade the old state out and a new one in. Find what both have in common and carry it over: the same card, digit or color travels, changes shape and lands.
 - **Give it to their hand.** What can be watched can usually also be held: drag it halfway, leave it there, turn it back. Going back returns to exactly what was there. For anything they drag, swipe or pull, read `../gestures/SKILL.md` first, if it's installed.
-- **Give it weight and an order.** Something leads and the rest follows. It overshoots a little, settles, and leaves a trace of what happened where they were looking. A new press clears what the last one still had in the air.
+- **Give it weight and an order.** Something leads and the rest follows. It settles, with a little overshoot if it's playful, and leaves a trace of what happened where they were looking. A new press clears what the last one still had in the air.
 - **The controls around it stay quick**, with everything below applied as usual.
 
 ### 2. What is the purpose?
@@ -214,7 +214,7 @@ Search what you wrote for every row, and fix each hit. Don't go from memory:
 - **The ingredients**: tool, properties, curve, duration or spring config, in one line each.
 - **What to feel-check**: if the result depends on feel you can't judge from code (a crossfade, a spring's bounce, the opacity/height balance in an entering list), say so and point at the check: play it at 2–5× duration or in the DevTools animation inspector, step it frame by frame, test gestures on a real device, and look again the next day with fresh eyes.
 
-**Before you answer, use it.** Read `../test-ui/SKILL.md`, if it's installed, and play its visits on what you built.
+**Before you answer, use it.** Read `../test-ui/SKILL.md`, if it's installed, and play its visits on what you built. After a small change, only the one it touches.
 
 Don't pad this into a report. The code is the deliverable.
 
