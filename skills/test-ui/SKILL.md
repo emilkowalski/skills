@@ -60,9 +60,9 @@ Everything that opens, closes, moves or changes gets this, because nobody sees i
 
 ### 4. Fix, or report
 
-**You just built it:** fix what you found, then play the visit that failed again, from the start. Stop when all three go through without anything to write down. In your answer, say in a line or two what you tried and what you fixed.
+**You just built it, or they asked for fixes:** fix what you found, then play the visit that failed again, from the start. Stop when every visit goes through without anything to write down. In your answer, say in a line or two what you tried and what you fixed.
 
-**They asked you to test it:** leave the code alone, and answer with one table, the worst first. Steps have to be exact enough that they can see it for themselves:
+**They only asked you to test it:** leave the code alone, and answer with one table, the worst first. Steps have to be exact enough that they can see it for themselves:
 
 | What I did | What happened | What should happen |
 | --- | --- | --- |
