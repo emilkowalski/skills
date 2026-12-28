@@ -44,20 +44,14 @@ Use the browser tool you have. Otherwise drive the installed Chrome with a short
 
 Everything that opens, closes, moves or changes gets this, because nobody sees it in a screenshot:
 
-1. **Hold it still halfway.** Start it, then freeze it at a few moments and take a picture of each:
+1. **Hold it still halfway.** Start it, then pause it on the way and take a picture:
 
    ```js
-   await page.evaluate((ms) => {
-     for (const a of document.getAnimations()) {
-       const { endTime } = a.effect.getComputedTiming();
-       if (a.playState === "finished" || !Number.isFinite(endTime)) continue; // it's over, or it loops
-       a.pause();
-       a.currentTime = Math.min(ms, endTime);
-     }
-   }, 60); // then 120, 200
+   await page.waitForTimeout(60); // then 120, 200, and further if it's longer
+   await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
    ```
 
-   It all stays frozen, so reload before the next step. This only catches CSS and the browser's own animations. Record a video of what JavaScript moves, and look at its frames.
+   It stays frozen, so reload and start it again for every moment, and before the next step. This only catches CSS and the browser's own animations. Record a video of what JavaScript moves, and look at its frames.
 
    Is it coming from where it should? Do two states show through each other? Does the text jump, stretch or wrap differently on the way?
 2. **Now the way out.** Close it, and look again. The way out is what gets forgotten: the layout inside collapses, or it's just gone.
