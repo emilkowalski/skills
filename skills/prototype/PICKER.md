@@ -135,7 +135,7 @@ In a framework, keep the class names and structure; only the rendering syntax ch
 
 The contract is fixed regardless of how the harness renders:
 
-- Number keys `1–N` and `←`/`→` switch variants; `R` replays. Ignore key events when focus is in an input, textarea, select, or contenteditable, or when a modifier is held.
+- Number keys `1–N` and `←`/`→` switch variants. `R` replays. Let the preview handle keys first. Ignore events a widget canceled with `preventDefault()`, keys in inputs, textareas, selects or contenteditable elements, and shortcuts with Meta, Ctrl or Alt.
 - Clicking an item switches to it; exactly one item carries `data-active` and `aria-current="true"` at all times, and the highlight slides to it.
 - Selection persists across reload via a URL param (`?v=2`), falling back to variant 1. The highlight takes its initial position without animating (`data-ready` is added after first paint).
 - Switching re-mounts the variant (so entrance animations re-run); the replay key re-mounts without switching.
@@ -185,6 +185,7 @@ replay?.addEventListener('click', () => mount(current));
 window.addEventListener('resize', moveHighlight);
 
 document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const num = parseInt(e.key, 10);

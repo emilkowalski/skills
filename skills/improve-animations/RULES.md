@@ -21,13 +21,14 @@ Hunt for: animations on keyboard-initiated actions, command palettes with open/c
 
 Decision order for easing:
 
+- Sonner-style toast entering or exiting → **`ease`**
 - Entering or exiting → **`ease-out`** (starts fast, feels responsive)
 - Moving / morphing on screen → **`ease-in-out`**
 - Hover / color change → **`ease`**
 - Constant motion (marquee, progress) → **`linear`**
 - Default → **`ease-out`**
 
-**`ease-in` on UI is always a finding.** It starts slow, delaying the exact moment the user is watching. `ease-out` at 200ms *feels* faster than `ease-in` at 200ms. Built-in CSS easings are too weak for deliberate motion, so use strong custom curves, as tokens that match the repo's conventions:
+**`ease-in` on UI is always a finding.** It starts slow, delaying the exact moment the user is watching. `ease-out` at 200ms *feels* faster than `ease-in` at 200ms. For `ease-out` and `ease-in-out`, use strong custom curves as tokens that match the repo's conventions.
 
 ```css
 --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* strong ease-out for UI */
@@ -63,6 +64,7 @@ Hunt for: `ease-in` anywhere, bare `ease`/`linear` on entrances (Sonner-style to
 - **Press feedback**: `transform: scale(0.97)` on `:active` with `transition: transform 160ms var(--ease-out)`. Keep it subtle (0.95–0.98). It applies to any pressable element.
 - **`translate` percentages** are relative to the element's own size: `translateY(100%)` moves by its own height. Prefer over hardcoded pixels.
 - **`scale()` scales children too** (font, icons, content), which is a feature for press feedback.
+- **Check fixed descendants after an entrance.** Scroll the page. If a viewport-fixed button moves, check for a transform left on its wrapper by `forwards` or `both`. Use a `from` keyframe with `backwards` for delayed entrances, and keep the button outside the wrapper if it must stay fixed during the animation too.
 
 Hunt for: `scale(0)`, pure-fade entrances with no initial transform, `transform-origin: center` (or none) on trigger-anchored elements, pressable elements with no press feedback.
 
@@ -117,7 +119,7 @@ Hunt for: `transition: all`, animated layout properties, Motion shorthand props 
 }
 ```
 
-Reduced motion means fewer and gentler animations, **not zero**. Keep transitions that aid comprehension, remove position changes. In JS, use `useReducedMotion()` and branch the transform values.
+Keep opacity or color feedback when it communicates state. Drop position changes and stop decorative loops like marquees and pulsing accents. Shortening an infinite animation only makes it run faster. In JS, use `useReducedMotion()` to choose the reduced variant.
 
 The reduced-motion rule has to win. Match the specificity of the start and end states (`.popover[data-starting-style]`, not `.popover`), because that's where the movement is. And if you change `transition-property` there, restate the whole `transition`: a shorter list shifts which duration or `allow-discrete` belongs to which property.
 
