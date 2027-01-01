@@ -52,6 +52,7 @@ The suggestion must work within the standard budgets (UI under 300ms; modals, dr
 | Tooltips, small popovers | 125–200ms |
 | Dropdowns, selects | 150–250ms |
 | Modals, drawers | 200–500ms |
+| Sonner-style toasts | 400ms `ease`, or 200–250ms for frequent confirmations like saving |
 | Marketing / explanatory | Can be longer |
 
 If the moment only "works" as a slow, showy animation, it fails the gate.
@@ -102,10 +103,10 @@ One row per surviving suggestion, ordered by leverage:
 
 | # | Location | Today | Purpose | Frequency | Suggested motion |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `Toast.tsx:41` | New toasts appear instantly | Preventing a jarring change | Occasional | Enter via `@starting-style`: `opacity: 0; translateY(100%)` → settled, `transition: transform 400ms ease, opacity 400ms ease`, exit same edge |
+| 1 | `Toast.tsx:41` | New toasts appear instantly | Preventing a jarring change | Occasional | Enter from `opacity: 0; transform: translateY(100%)` in `@starting-style` with `transition: transform 400ms ease, opacity 400ms ease`. Exit the same edge. |
 | 2 | `Button.tsx:18` | No press feedback | Feedback | Tens/day | `:active { transform: scale(0.97) }`, `transition: transform 160ms var(--ease-out)` — subtle enough for the frequency tier |
 
-Every "Suggested motion" cell carries exact values — the curve, the duration, the properties — pulled from these tokens (`--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`), never approximated. Prefer `transform` and `opacity`; `clip-path` (hold-to-confirm) and measured height (accordions) are the documented exceptions; include reduced-motion handling (gentler, not zero) and `@media (hover: hover) and (pointer: fine)` gating when the suggestion involves hover.
+Give the exact curve, duration and properties in every "Suggested motion" cell. Read [RULES.md](RULES.md) for the tokens and exceptions, including `ease` on Sonner-style toasts. Prefer `transform` and `opacity`. Exceptions include `clip-path` for reveals, measured height for accordions and `filter: blur(2px)` when a crossfade still shows two distinct objects. Include reduced-motion handling and gate hover with `@media (hover: hover) and (pointer: fine)`.
 
 ### Part 2 — Rejected candidates
 

@@ -28,7 +28,7 @@ Every animation in the diff is measured against these. A violation is a finding.
 
 7. **GPU-only properties.** Prefer `transform` and `opacity`; `clip-path`, measured height (accordions), and a crossfade's `filter: blur()` under 20px are the documented exceptions. Animating `width`/`height`/`margin`/`padding`/`top`/`left` (or Motion `x`/`y`/`scale` shorthands under load on versions before 14.2) is a performance finding.
 
-8. **Accessibility.** `prefers-reduced-motion` is honored (gentler, not zero — keep opacity/color, drop movement). Hover animations are gated behind `@media (hover: hover) and (pointer: fine)`.
+8. **Accessibility.** Under `prefers-reduced-motion`, keep useful opacity or color feedback, drop movement and stop decorative loops. Gate hover animations behind `@media (hover: hover) and (pointer: fine)`.
 
 9. **Asymmetric enter/exit.** Deliberate actions (a press, a hold, a destructive confirm) animate slower; system responses snap. Symmetric timing on a press-and-release or hold interaction is a finding.
 
