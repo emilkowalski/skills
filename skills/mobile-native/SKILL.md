@@ -125,23 +125,24 @@ While you're in the inputs, set the keyboard: `inputmode="numeric"` for codes, `
 
 The browser scrolls the focused field into view. The button below it can still be under the keyboard, even with `interactive-widget=resizes-content`.
 
-On a short form, check with the keyboard open after focus and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle. On Safari, `offsetTop` can still change after `pageTop` stops. If the page scrolls, call this helper to leave 12px above the keyboard when both the field and button fit.
+On a short form, check with the keyboard open after focus and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle. On Safari, `offsetTop` can still change after `pageTop` stops. When the page scrolls, leave up to 12px above the keyboard. Shrink that gap if the field and button only just fit.
 
 ```js
 function revealSubmit(field, submit) {
   const view = window.visualViewport;
   if (!view || view.scale !== 1 || document.activeElement !== field) return;
-  const room = field.getBoundingClientRect().top - view.offsetTop - 12;
-  const hidden = submit.getBoundingClientRect().bottom + 12 - (view.offsetTop + view.height);
-  if (hidden > 0 && hidden <= room) {
-    window.scrollBy({ top: Math.ceil(hidden), behavior: "instant" });
-  }
+  const room = field.getBoundingClientRect().top - view.offsetTop;
+  const hidden = submit.getBoundingClientRect().bottom - (view.offsetTop + view.height);
+  if (hidden > room) return;
+  const gap = Math.min(12, (room - hidden) / 2);
+  const distance = Math.min(room, Math.ceil(hidden + gap));
+  if (distance > 0) window.scrollBy({ top: distance, behavior: "instant" });
 }
 ```
 
 In a sheet, measure and scroll the sheet's own content. If the scroller runs out of room, add temporary bottom padding for the part the keyboard still covers. Remove it when the keyboard closes. If the form is too tall, prioritize the field and its error and let the user scroll. Never pull them back on every scroll event.
 
-**Submit a wrong value, correct it and submit again.** If the tap blurs the field and validation immediately refocuses it, the keyboard can close and reopen. For that touch press only, prevent the submit button's `mousedown` default while the field is focused. Leave `click`, form submission and keyboard navigation alone.
+**Submit a wrong value, correct it and submit again.** If tapping submit blurs the field and validation immediately refocuses it, the keyboard can close and reopen. Check `event.pointerType === "touch"` on the button's `pointerdown`. Only for that press, prevent the default on `mousedown` while the field is focused. Preserve `click`, form submission and keyboard navigation. If the form stays mounted after success and input is complete, dismiss the keyboard by blurring the field.
 
 ### 5. Tap feels laggy
 
