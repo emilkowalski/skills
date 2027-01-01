@@ -167,7 +167,7 @@ Structured tasks (`async let`, task groups) are scoped like local variables: the
 
 **Bridging callbacks.** Use `withCheckedContinuation` / `withCheckedThrowingContinuation` and **resume exactly once on every path**. Never resuming leaves the caller suspended. Resuming twice traps. For delegate APIs that fire later, store the continuation and nil it out when you resume.
 
-Swift 6.4 adds `withContinuation`. Its noncopyable `Continuation` catches double resumes at compile time. Dropping it without resuming traps at runtime.
+Swift 6.4 adds `withContinuation` (Apple OS 27+, see §15). Its noncopyable `Continuation` catches double resumes at compile time. Dropping it without resuming traps at runtime.
 
 **`AsyncSequence`:** iterate with `for await` / `for try await`. Adapt an existing handler- or delegate-based API with `AsyncStream` / `AsyncThrowingStream` — construct the source inside the closure, `yield` from the handler, and clean up in `onTermination`.
 
@@ -251,7 +251,7 @@ Low-level Swift performance is dominated by four costs. Know which one you're pa
 - **`Span` / `RawSpan` / `OutputSpan`** (Swift 6.2) replace `withUnsafeBufferPointer` for direct access to contiguous storage. They're non-escapable, so the compiler ties their lifetime to the container — you get pointer performance with no lifetime bugs, and the retains/releases disappear.
 - **Moving stored properties out of a nested class into the parent struct** removes runtime exclusivity checks.
 - Shipped in Swift 6.3, when you've measured the need: `@inline(always)` (pair with `final` on methods) and `@specialized(where T == ...)` (SE-0460) to pre-specialize a generic for hot concrete types.
-- In Swift 6.4, use `borrow`/`mutate` accessors to expose storage without copying it, `UniqueArray`/`UniqueBox` for uniquely owned storage, and `Ref`/`MutableRef` to hoist a repeated lookup out of a loop.
+- In Swift 6.4, use `borrow`/`mutate` accessors to expose storage without copying it. The new storage types (Apple OS 27+, see §15) include `UniqueArray`/`UniqueBox` for uniquely owned storage and `Ref`/`MutableRef` to hoist a repeated lookup out of a loop.
 
 **Async functions** keep their state on a per-task slab allocator rather than the C stack, and split into partial functions at each suspension point. The cost profile is similar to sync functions with slightly higher call overhead — which is another reason not to make something `async` that has nothing to await.
 

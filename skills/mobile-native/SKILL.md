@@ -125,7 +125,7 @@ While you're in the inputs, set the keyboard: `inputmode="numeric"` for codes, `
 
 The browser scrolls the focused field into view. The button below it can still be under the keyboard, even with `interactive-widget=resizes-content`.
 
-On a short form, check with the keyboard open after focus and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle. On Safari, `offsetTop` can still change after `pageTop` stops. When the page scrolls, leave up to 12px above the keyboard. Shrink that gap if the field and button only just fit.
+On a short form that scrolls with the page, call `revealSubmit` when the keyboard opens and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle first. On Safari, `offsetTop` can still change after `pageTop` stops. Leave up to 12px above the keyboard. Shrink that gap if the field and button only just fit.
 
 ```js
 function revealSubmit(field, submit) {
