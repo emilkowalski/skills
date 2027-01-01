@@ -1,0 +1,147 @@
+.press {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.press[data-pressed] {
+  scale: 0.97;
+}
+.press-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 200px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--menu-bg, #fff);
+  color: var(--menu-text, #171717);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 8px 30px rgb(0 0 0 / 0.16);
+  outline: none;
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+.press-menu:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .press-menu:popover-open {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+.press-menu button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.press-menu button[data-danger] {
+  color: var(--menu-danger, #b91c1c);
+}
+.press-menu button:focus-visible,
+.press-menu button[data-on] {
+  background: rgb(127 127 127 / 0.16);
+  outline: none;
+}
+@media (hover: hover) {
+  .press-menu button:hover {
+    background: rgb(127 127 127 / 0.16);
+  }
+}
+/* Reactions next to each other. */
+.press-menu[data-row] {
+  display: none;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 28px;
+  overflow: visible;
+}
+.press-menu[data-row]:popover-open {
+  display: flex;
+}
+.press-menu[data-row] button {
+  position: relative;
+  display: grid;
+  flex: 0 1 auto;
+  place-items: center;
+  width: 46px;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  line-height: 1;
+}
+.press-menu[data-row] button span {
+  transition:
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.press-menu[data-row] button[data-chosen] {
+  background: color-mix(in srgb, var(--menu-chosen, #2563eb) 22%, transparent);
+}
+.press-menu[data-row] button[data-on] span {
+  scale: 1.4;
+  translate: 0 -12px;
+}
+/* Its name, over the finger. */
+.press-menu[data-row] button:is([data-on], :focus-visible)::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 16px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #171717;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.press-menu:not([data-row]) button span {
+  display: inline-block;
+  width: 24px;
+  margin-right: 8px;
+}
+@media (hover: hover) {
+  .press-menu[data-row] button:hover span {
+    scale: 1.2;
+  }
+}
+@media (pointer: coarse) {
+  .press-menu button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .press-menu,
+  .press-menu:popover-open {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+  .press[data-pressed] {
+    scale: none;
+  }
+  .press-menu[data-row] button[data-on] span {
+    scale: 1;
+    translate: none;
+  }
+}

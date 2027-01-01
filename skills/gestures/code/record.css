@@ -1,0 +1,143 @@
+/* --record is the red, --record-bg what's behind it. */
+.record {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 60px 0 16px;
+  border-radius: inherit;
+  background: var(--record-bg, #fff);
+  color: var(--record-text, #171717);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.record[data-mode="locked"] {
+  z-index: 3;
+  padding-right: 6px;
+}
+.record-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--record, #dc2626);
+  animation: record 1.2s ease-in-out infinite alternate;
+}
+@keyframes record {
+  to {
+    opacity: 0.25;
+  }
+}
+.record-time {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+.record-cancel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--record-muted, #666);
+  white-space: nowrap;
+}
+.record-wave {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  min-width: 0;
+  overflow: hidden;
+}
+.record-wave i {
+  flex: 1 1 3px;
+  max-width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.08);
+}
+.record button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--record-muted, #555);
+  cursor: pointer;
+}
+.record .record-send {
+  background: var(--record-send, #2563eb);
+  color: #fff;
+}
+.record[data-mode="held"] :is(.record-wave, button),
+.record[data-mode="locked"] .record-cancel {
+  display: none;
+}
+[data-recording] {
+  position: relative;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--record, #dc2626) !important;
+  color: #fff !important;
+}
+/* Where to slide for hands-free, over the button. */
+.record-lock {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% + 12px);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 44px;
+  height: 84px;
+  border-radius: 22px;
+  background: var(--record-bg, #fff);
+  color: color-mix(
+    in oklab,
+    var(--record-send, #2563eb) calc(var(--near, 0) * 100%),
+    var(--record-muted, #555)
+  );
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 4px 16px rgb(0 0 0 / 0.14);
+  pointer-events: none;
+}
+.record-lock svg:first-child {
+  transform: translateY(calc(var(--near, 0) * 6px));
+}
+.record-lock svg:last-child {
+  opacity: calc(1 - var(--near, 0));
+}
+.record-status {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 10px);
+  z-index: 2;
+  max-width: calc(100% - 72px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+.record-status[data-shown] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-dot {
+    animation: none;
+  }
+}

@@ -16,14 +16,14 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
 
 2. **Build it.** Pick the builder by what's moving:
    - **`/pick-ui-library`** first if the task needs a dependency (dropdown, dialog, toast, drawer, command menu, drag and drop, charts). Don't let the agent hand-roll a toast.
-   - **`/emil-design-eng`** for one animation or interaction on the web: whether to animate at all, then tool, properties, curve, duration, interruption, exit. Also the fallback when no narrower skill fits.
+   - **`/emil-design-eng`** for building anything on the web: a page, a screen, a component, or one animation. It has a floor to start from, tested popups and tooltips, the motion decisions, and a last pass over what you wrote.
    - **`/choreograph`** when several elements move together: staggers, hero entrances, view swaps, an item leaving while siblings close the gap.
    - **`/gestures`** when the user's finger drives it: drag, swipe, sheets, snap points, swipe-to-dismiss.
    - **`/animate-expo`** for any of the above in React Native or Expo.
    - **`/ask-sonner`** when the work is toasts with Sonner.
 
 3. **Try to break it.** Before calling it done:
-   - **`/break-ui`** feeds it worst-case data (long names, empty lists, huge counts, emoji, non-Latin text) behind a toggle and reports what broke.
+   - **`/break-ui`** feeds it worst-case data (long names, empty lists, huge counts, emoji, non-Latin text) behind a toggle and reports what broke. **`/break-ui use`** goes through it like a real visitor: Enter twice, two quick deletes, Undo, a reload.
    - **`/improve-animations review`** reviews the motion in the diff against a strict bar. Default to flagging; approval is earned.
    - **`/mobile-native`** if it runs on a phone as a web app: sticky hover, the 100vh bug, inputs that zoom, safe areas.
    - **`/improve-animations performance`** if anything drops frames.
@@ -59,7 +59,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 
 | You say | Reach for |
 | --- | --- |
-| "Animate this" / "polish this button" | `/emil-design-eng` |
+| "Build this page" / "animate this" / "polish this button" | `/emil-design-eng` |
 | "These should come in one after another" | `/choreograph` |
 | "It doesn't follow my finger" | `/gestures` |
 | "It stutters" / "it's janky" | `/improve-animations performance` |
@@ -72,6 +72,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 | "Which library should I use?" | `/pick-ui-library` |
 | "Works in Chrome, feels wrong on my phone" | `/mobile-native` |
 | "Try the worst case" | `/break-ui` |
+| "Try it out" / "does the whole flow work?" | `/break-ui use` |
 | "The page jumps while it loads" / "the button moved as I clicked" | `/fix-layout-shift` |
 | "It jumps when I click quickly" | `/improve-animations interrupt` |
 | "What's that bouncy thing called?" | `/animation-vocabulary` |

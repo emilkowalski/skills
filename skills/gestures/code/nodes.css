@@ -1,0 +1,161 @@
+.nodes {
+  --nodes: #2563eb;
+  position: relative;
+  height: var(--nodes-height, 480px);
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 1px 1px,
+    rgb(127 127 127 / 0.35) 1px,
+    transparent 1.5px
+  );
+  background-size: 20px 20px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nodes[data-dragging] {
+  cursor: grabbing;
+}
+.nodes-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.nodes-lines {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  max-width: none;
+  overflow: visible;
+}
+/* Where a line goes behind a box, you can still follow it. */
+.nodes-over {
+  z-index: 1;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.nodes-line,
+.nodes-tip {
+  fill: none;
+  stroke: var(--nodes-line, #8a8f98);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.nodes-on,
+.nodes-new {
+  stroke: var(--nodes);
+}
+.nodes-new {
+  stroke-dasharray: 5 6;
+}
+.nodes-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 24;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.nodes-box {
+  position: absolute;
+  box-sizing: border-box;
+  width: 180px;
+  min-height: 56px;
+  padding: 12px 24px 12px 14px;
+  border-radius: 12px;
+  background: var(--nodes-box, #fff);
+  color: var(--nodes-text, #171717);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 2px 6px rgb(0 0 0 / 0.08);
+  cursor: grab;
+}
+.nodes-box[data-lifted] {
+  cursor: grabbing;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 12px 28px rgb(0 0 0 / 0.18);
+}
+.nodes-box[data-picked],
+.nodes-box[data-over],
+.nodes-box[data-from] {
+  outline: 2px solid var(--nodes);
+  outline-offset: 0;
+}
+.nodes-box:focus-visible {
+  outline: 3px solid var(--nodes);
+  outline-offset: 2px;
+}
+.nodes-dot:focus-visible {
+  outline: 3px solid var(--nodes);
+  outline-offset: 3px;
+}
+.nodes[data-joining] .nodes-box:not([data-from]) {
+  cursor: crosshair;
+}
+.nodes-dot {
+  position: absolute;
+  z-index: 2;
+  right: -8px;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid var(--nodes);
+  border-radius: 50%;
+  background: var(--nodes-box, #fff);
+  cursor: crosshair;
+}
+.nodes-dot::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
+}
+.nodes-cut {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  margin: -14px 0 0 -14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nodes);
+  color: #fff;
+}
+.nodes-cut::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.nodes-cut[hidden] {
+  display: none;
+}
+.nodes-status {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+}
+.nodes-status[data-show] {
+  opacity: 1;
+}

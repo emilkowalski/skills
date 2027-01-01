@@ -1,0 +1,57 @@
+.drop-item {
+  position: relative;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.drop-item[data-lifted] {
+  opacity: 0.3;
+}
+.drop-item[data-picked] {
+  outline: 2px solid var(--drop, #2563eb);
+  outline-offset: 2px;
+}
+.drop-copy {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  margin: 0;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.2);
+  cursor: grabbing;
+  pointer-events: none;
+}
+.drop [data-over] {
+  outline: 2px solid var(--drop, #2563eb);
+  outline-offset: -2px;
+  background-color: color-mix(in srgb, var(--drop, #2563eb) 10%, transparent);
+}
+.drop [data-no] {
+  outline: 2px dashed #dc2626;
+  outline-offset: -2px;
+}
+.drop[data-picking] [data-list] {
+  cursor: pointer;
+}
+.drop-why {
+  position: fixed;
+  inset: auto;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  pointer-events: none;
+}
+.drop-status {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

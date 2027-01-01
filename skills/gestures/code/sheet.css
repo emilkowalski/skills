@@ -1,0 +1,52 @@
+.sheet {
+  position: fixed;
+  z-index: 100;
+  inset: auto 0 0;
+  max-width: 640px;
+  max-height: calc(100dvh - 24px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 16px 0 0;
+  background: var(--sheet-bg, #fff);
+  box-shadow: 0 -4px 30px rgb(0 0 0 / 0.12);
+  outline: none;
+  will-change: transform;
+}
+/* So there's no gap under it when it's pulled up past its top. */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 200px;
+  background: inherit;
+}
+.sheet-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  cursor: grab;
+}
+.sheet-grip:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.sheet-grip::before {
+  content: "";
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.2);
+}
+.sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.sheet-shade {
+  position: fixed;
+  z-index: 99;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+}

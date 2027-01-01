@@ -1,0 +1,86 @@
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 4px 16px 16px;
+}
+/* On a phone the next column peeks in, so you can tell there's more. */
+.board-column {
+  flex: 1 0 min(280px, 80vw);
+  min-width: 0;
+}
+.board-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 96px; /* an empty column can still be dropped on */
+  margin: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--board-column, rgb(0 0 0 / 0.04));
+  list-style: none;
+  transition: background-color 150ms ease;
+}
+.board-cards[data-over] {
+  background: var(--board-over, rgb(0 0 0 / 0.08));
+}
+.board-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: none;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--board-card, #fff);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.06);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.board-card[data-lifted] {
+  cursor: grabbing;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 12px 28px rgb(0 0 0 / 0.18);
+}
+.board-gap {
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1.5px dashed rgb(127 127 127 / 0.45);
+}
+.board-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px 0 -4px -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: grab;
+}
+@media (pointer: coarse) {
+  .board-grip {
+    width: 44px;
+    height: 44px;
+    margin: -8px 0 -8px -12px;
+  }
+}
+.board-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

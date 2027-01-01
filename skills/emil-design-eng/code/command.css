@@ -1,0 +1,149 @@
+.command {
+  position: fixed;
+  inset: 0 0 auto;
+  width: min(600px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(440px, calc(100dvh - 32px));
+  margin: min(16dvh, 140px) auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--command-bg, #fff);
+  color: var(--command-text, #171717);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 16px 60px rgb(0 0 0 / 0.25);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.command[open] {
+  display: flex;
+  flex-direction: column;
+}
+.command::backdrop {
+  background: rgb(0 0 0 / 0.35);
+  opacity: 1;
+  transition: none;
+}
+.command-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid rgb(127 127 127 / 0.22);
+}
+.command-top svg {
+  flex: none;
+  opacity: 0.6;
+}
+.command input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 17px;
+  outline: none; /* the only field in it, and the cursor is there */
+}
+.command input::placeholder {
+  color: inherit;
+  opacity: 0.65;
+}
+.command-close {
+  flex: none;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 14px;
+}
+.command-list {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 40px 8px 8px;
+}
+.command-group {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  opacity: 0.7;
+}
+.command-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.command-item[aria-selected="true"] {
+  background: rgb(127 127 127 / 0.16);
+}
+.command-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+}
+.command-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.command mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+.command-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  opacity: 0.7;
+}
+.command-keys {
+  flex: none;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.command-none {
+  margin: 0;
+  padding: 28px 20px 32px;
+  text-align: center;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.command-none:empty {
+  display: none;
+}
+@media (hover: hover) {
+  .command-close:hover {
+    background: rgb(127 127 127 / 0.16);
+  }
+}
+/* On a phone at the top, so the keyboard doesn't cover it. */
+@media (max-width: 640px), (max-height: 520px) {
+  .command {
+    margin-top: 12px;
+    max-height: calc(100dvh - 24px);
+  }
+}

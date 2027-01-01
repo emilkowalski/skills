@@ -1,0 +1,40 @@
+/* The label is what the finger slides on. */
+.sweep {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sweep input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--sweep, #2563eb);
+  cursor: pointer;
+}
+/* With a picture in it, the box itself lies over all of it, unseen. */
+.sweep input:not(:only-child) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.sweep:has(input:not(:only-child):focus-visible) {
+  outline: 2px solid var(--sweep, #2563eb);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+[data-sweeping] {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}

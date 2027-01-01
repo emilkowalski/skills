@@ -1,0 +1,68 @@
+.commit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 360px;
+  height: 60px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--commit-bg, #e8f0fe);
+  color: var(--commit-text, #1e3a8a);
+  font-weight: 500;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.commit-text {
+  position: relative;
+  padding-inline: 64px;
+  text-align: center;
+}
+.commit-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--commit-fill, rgb(37 99 235 / 0.18));
+}
+.commit .commit-knob {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--commit-knob, #2563eb);
+  color: #fff;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.commit[data-state="done"] .commit-knob {
+  background: var(--commit-done, #15803d);
+}
+.commit[data-state="done"] .commit-fill {
+  background: rgb(21 128 61 / 0.16);
+}
+.commit-spin {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: commit-spin 800ms linear infinite;
+}
+@keyframes commit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.commit-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

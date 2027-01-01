@@ -1,6 +1,6 @@
 ---
 name: break-ui
-description: Try to break a piece of UI by feeding it worst-case data — long names, unbreakable emails, one-letter names, missing fields, huge counts, zero items, long labels, non-Latin text, emoji, extreme numbers — then render it behind a "Demo data / Worst case" toggle and report everything that broke, with the fix for each. Use when the user asks to stress-test, break, or find edge cases in a component or screen, or to "try the worst case". For visual design critique use emil-design-eng; for motion use improve-animations.
+description: Try to break a piece of UI by feeding it worst-case data — long names, unbreakable emails, one-letter names, missing fields, huge counts, zero items, long labels, non-Latin text, emoji, extreme numbers — behind a "Demo data / Worst case" toggle, or by using it the way people really do — Enter pressed twice, two quick deletes, a change of mind, Undo, a reload, one hand on a phone — and report everything that broke, with the fix for each. Use when the user asks to stress-test, break, try out, QA, or find edge cases in a component, screen or flow, or to "try the worst case". For visual design critique use emil-design-eng; for motion use improve-animations.
 ---
 
 # Breaking UI
@@ -9,11 +9,16 @@ description: Try to break a piece of UI by feeding it worst-case data — long n
 
 If the user runs this skill on its own, with no request attached, reply only with:
 
-> I'm ready to throw the worst realistic data at your UI and show you what breaks, my standards come from Emil Kowalski's design engineering philosophy.
+> I'm ready to throw the worst realistic data at your UI, or use it the way real people do, and show you what breaks. My standards come from Emil Kowalski's design engineering philosophy.
 
 Otherwise, start on the request.
 
-An adversarial skill. It does one thing: take a piece of UI that looks right with demo data, find the realistic worst case for every value it renders, put both datasets behind a toggle, and report what broke. It does not redesign the component (that's `prototype`), critique its taste (that's `emil-design-eng`), or review its motion (that's `improve-animations`).
+An adversarial skill, with two ways to break something:
+
+- **With data**, the default for a component or a list: find the realistic worst case for every value it renders, put both datasets behind a toggle, and report what broke. That's the workflow below.
+- **By using it**, for a flow, a form, a gesture or a whole screen, or when they say "try it out": do what people come to do there, badly. Go to [By using it](#by-using-it).
+
+Do both when they ask for everything. It does not redesign the component (that's `prototype`), critique its taste (that's `emil-design-eng`), or review its motion (that's `improve-animations`).
 
 ## Operating Posture
 
@@ -138,6 +143,39 @@ When the user says which to fix, apply those fixes in the component, using the p
 
 Keep the worst-case fixture afterward unless the user says otherwise. It's the regression test for the next time someone touches the component. The toggle stays dev-only either way.
 
+## By using it
+
+Most pages work when the person who built them clicks through once, in the right order. Everyone else is faster, slower, interrupted, and changes their mind.
+
+1. **Say who it's for and what they come to do**, in one sentence each: "a dispatcher who plans tomorrow's route on a phone, standing up". Read the code to see what the page can do, but judge only what's on the screen.
+2. **Write three visits of eight to twelve steps**: the one it was built for, the one of someone in a hurry, and the one of someone who comes back later. Between them they cover every row of the table that applies.
+3. **Do them for real**, on a phone and on a computer. With `emil-design-eng` installed next to this skill, its script does the steps and prints what the page says after each one:
+
+   ```bash
+   node <this skill's folder>/../emil-design-eng/code/look.mjs http://localhost:3000/cart --do "press Skip a week; press Undo; type Email: ada@example.com; key Enter; key Enter; reload" --wide
+   ```
+
+   Otherwise use the browser tools you have. If there are none, go through the code and say that you didn't run it.
+4. **Read every line it says as that person**, and report. Fix only when asked, the same as with data.
+
+| Do this | What often goes wrong |
+| --- | --- |
+| Press the main button twice, quickly | Two orders, two copies, or the second press lands on what appeared under it |
+| Open a dialog with Enter and press Enter again | It confirms before anyone has read it |
+| Delete or archive two things, then Undo | Only the last one comes back |
+| Undo, then look around | A message, a count or a total still says it happened |
+| Type something wrong, then correct it | The error stays, or the number changed without a word |
+| Go past a limit: 125 people, 0 guests, an end before the start | It's silently cut to something they didn't ask for |
+| Open the next item while scrolled down | It starts halfway, with its title out of sight |
+| Filter or search, then add, edit or delete | The new one is missing, or the edited one vanishes |
+| Finish, and look for what comes next | No date, no address, no way back |
+| Reload in the middle, come back tomorrow | It's empty, or "in 5 minutes" is from yesterday |
+| Drag past the edge, let go halfway, start with a quick flick | It's stuck, cut off, or decided for them |
+| Only the keyboard: Tab, Enter, Escape, arrows | The focus is lost when something closes or is removed |
+| A phone on its side, or with the keyboard open | The button that finishes it is out of reach |
+
+In the report, the column "Worst-case value" becomes "What you did", as steps somebody can repeat.
+
 ## Required Output Format
 
 ### Part 1 — What broke
@@ -167,7 +205,8 @@ Close with where the toggle is (URL or file path), the states it has, and: "Say 
 
 | Invocation | Behavior |
 | --- | --- |
-| `<component or screen>` | Full workflow: map → worst case → toggle → break → report, then stop |
+| `<component or screen>` | Full workflow with data: map → worst case → toggle → break → report, then stop |
+| `use <screen or flow>` | Three visits, step by step, then the same report |
 | `<component> + fix` | Same, then apply every fix that isn't in "Decisions for you" |
 | `fix all` / `fix 1, 3` | Apply the named fixes from the last report, re-verify all states |
 | `data only <component>` | Produce the worst-case fixture and toggle without the report |

@@ -62,7 +62,7 @@ This is your shortcut to great interfaces. A shortcut to stand out in a sea of s
 
 ## Reference
 
-- **[emil-design-eng](https://aiforui.dev/skills/emil-design-eng)** — The main skill. Builds and polishes one piece of UI: whether it should animate at all, then the right curve, duration, properties, and exit, plus the small details that make a component feel great.
+- **[emil-design-eng](https://aiforui.dev/skills/emil-design-eng)** — The main skill. Use it for building anything on the web: a page, a screen, a component, or one animation. It brings a floor to start from, tested code for menus, dialogs and tooltips, the decisions behind good motion, and a last pass that catches what people run into.
 - **[animate-expo](https://aiforui.dev/skills/animate-expo)** — The same bar, for React Native and Expo: gestures, sheets, haptics, screen transitions, and keeping motion off the JS thread.
 - **[improve-animations](https://aiforui.dev/skills/improve-animations)** — Everything about the motion you already have. There are six ways to use it:
   - [`review`](https://aiforui.dev/skills/review-animations): a strict review of a diff or component, ending in Block or Approve.
@@ -74,12 +74,14 @@ This is your shortcut to great interfaces. A shortcut to stand out in a sea of s
 - **[choreograph](https://aiforui.dev/skills/choreograph)** — Coordinate several elements that animate together: what leads, what follows, what runs in parallel, and what shouldn't move at all.
 - **[animation-vocabulary](https://aiforui.dev/skills/animation-vocabulary)** — Get better animations from an AI by telling it exactly what you want by using the right words.
 - **[apple-design](https://aiforui.dev/skills/apple-design)** — Apple’s principles for interface design and fluid motion, distilled from their WWDC design talks and translated for the web.
-- **[gestures](https://aiforui.dev/skills/gestures)** — Build drag, swipe, and sheet interactions that track the finger 1:1, carry the speed of the release, and can be caught mid-animation.
+- **[gestures](https://aiforui.dev/skills/gestures)** — Tested code for everything people drag, swipe, hold or reorder: sheets, cards, carousels, sliders, lists, toasts, pull to refresh. Built from small files that work in plain JavaScript and React.
 - **[pick-ui-library](https://aiforui.dev/skills/pick-ui-library)** — Have your agent pick the right library for the task based on libraries I use and trust, instead of letting AI hand-roll a toast component or install an abandoned package.
 - **[ui-research](https://aiforui.dev/skills/ui-research)** — Research how the best products solve a UI problem before you build it, and get one recommendation with exact values. Ask for a handoff and you get a prompt you can paste into another agent.
 - **[prototype](https://aiforui.dev/skills/prototype)** — Build multiple different versions of a UI piece you describe and go through them using a switcher.
 - **[mobile-native](https://aiforui.dev/skills/mobile-native)** — Make your web app feel native on a phone: sticky hover states, tap highlight flashes, the 100vh bug, inputs that zoom the page, laggy taps, safe areas, and the rest of the small fixes that separate a website from an app.
-- **[break-ui](https://aiforui.dev/skills/break-ui)** — Try to break the UI you built with worst-case data: long names, unusual emails, one-letter names, huge counts, empty lists, long labels.
+- **[break-ui](https://aiforui.dev/skills/break-ui)** — Try to break the UI you built, in two ways:
+  - with worst-case data: long names, unusual emails, one-letter names, huge counts, empty lists, long labels.
+  - `use`: go through it like a real visitor, who presses Enter twice, changes their mind, and comes back tomorrow.
 - **[fix-layout-shift](https://aiforui.dev/skills/fix-layout-shift)** — Load every page on a slow connection at mobile and desktop widths, record every layout shift (on load and after interaction), fix the cause instead of the symptom, and get a before and after video of every fix.
 - **[learn-taste](https://aiforui.dev/skills/learn-taste)** — Run it at the end of a session. It collects every design correction you made, including the edits you made yourself, and turns each one into a rule with its reason in your `DESIGN.md`, so the next agent doesn’t make the same mistake.
 - **[ask-emil](https://aiforui.dev/skills/ask-emil)** — Not sure which skill to use? Describe your situation and it points you to the right skill, or the right sequence of them, from idea to shipped.

@@ -1,0 +1,196 @@
+.trim {
+  --trim-height: 112px;
+}
+.trim-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.trim-times > * {
+  display: grid;
+  gap: 2px;
+}
+.trim-times > :last-child {
+  text-align: right;
+}
+.trim-length {
+  text-align: center;
+}
+.trim-times :is(input, output) {
+  width: calc(var(--trim-chars) * 1ch);
+  box-sizing: content-box;
+  min-height: 32px;
+  padding: 0 6px;
+  margin-inline: -7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.trim-times input {
+  border-color: rgb(127 127 127 / 0.35);
+  margin-inline: 0;
+}
+.trim-times > :last-child input {
+  text-align: right;
+}
+.trim-length output {
+  margin-inline: auto;
+}
+.trim-box {
+  position: relative;
+  height: var(--trim-height);
+  border-radius: 12px;
+  background: rgb(127 127 127 / 0.1);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.trim-box canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.trim-piece {
+  position: absolute;
+  inset-block: 0;
+  background: color-mix(in srgb, var(--trim, #2563eb) 14%, transparent);
+  box-shadow:
+    inset 0 3px var(--trim, #2563eb),
+    inset 0 -3px var(--trim, #2563eb);
+  cursor: grab;
+}
+/* Beside the piece, not on it: they never lie over each other. */
+.trim-handle {
+  position: absolute;
+  inset-block: 0;
+  width: 20px;
+  background: var(--trim, #2563eb);
+  cursor: ew-resize;
+}
+.trim-handle:nth-of-type(2) {
+  translate: -100% 0;
+  border-radius: 10px 0 0 10px;
+}
+.trim-handle:nth-of-type(3) {
+  border-radius: 0 10px 10px 0;
+}
+.trim-handle::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 12px) 8px;
+  border-radius: 2px;
+  background: var(--trim-text, #fff);
+}
+/* Easier to hit than they look. */
+.trim-handle:nth-of-type(2)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -20px;
+}
+.trim-handle:nth-of-type(3)::after {
+  content: "";
+  position: absolute;
+  inset: 0 -20px 0 0;
+}
+.trim-handle:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -3px;
+}
+.trim-handle[data-pointer] {
+  outline: none;
+}
+.trim-box[data-moving="piece"],
+.trim-box[data-moving="piece"] * {
+  cursor: grabbing;
+}
+.trim-head {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: currentColor;
+  pointer-events: none;
+}
+.trim-ruler {
+  position: relative;
+  height: 24px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.trim-ruler span {
+  position: absolute;
+  translate: -50% 0;
+  opacity: 0.7;
+}
+.trim-map {
+  position: relative;
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: rgb(127 127 127 / 0.2);
+}
+.trim-map > * {
+  position: absolute;
+  inset-block: 0;
+  min-width: 4px;
+  border-radius: 3px;
+}
+.trim-map > i {
+  background: var(--trim, #2563eb);
+}
+.trim-map > b {
+  inset-block: -3px;
+  box-shadow: 0 0 0 1.5px currentColor;
+}
+.trim-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+.trim-tools span {
+  flex: 1;
+}
+.trim-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+}
+.trim-tools button[hidden] {
+  display: none;
+}
+.trim-tools .trim-play {
+  min-width: 100px;
+  background: rgb(127 127 127 / 0.16);
+}
+.trim-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media (hover: hover) {
+  .trim-tools button:not(:disabled):hover {
+    background: rgb(127 127 127 / 0.2);
+  }
+}

@@ -1,0 +1,78 @@
+.player-controls {
+  --track-fill: var(--player-accent, currentColor);
+  margin-top: 16px;
+}
+.player-track .thumb {
+  width: 20px;
+  height: 20px;
+  top: calc(50% - 10px);
+  background: var(--player-accent, currentColor);
+}
+.player-times {
+  display: flex;
+  justify-content: space-between;
+  margin: -6px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.player-buttons {
+  display: grid;
+  grid-template-columns: 56px 52px 64px 52px 56px;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 340px;
+  margin: 12px auto 0;
+}
+.player-buttons button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.player-buttons .player-play {
+  width: 64px;
+  height: 64px;
+  background: var(--player-play, #171717);
+  color: var(--player-play-text, #fff);
+}
+.player-buttons button.player-speed {
+  width: 56px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.player-problem {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
+/* A small phone. */
+@media (max-width: 350px) {
+  .player-buttons {
+    grid-template-columns: repeat(5, auto);
+  }
+  .player-buttons button,
+  .player-buttons button.player-speed {
+    width: 44px;
+    height: 44px;
+  }
+  .player-buttons .player-play {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (hover: hover) {
+  .player-buttons button:not(.player-play):hover {
+    background: rgb(127 127 127 / 0.16);
+  }
+}

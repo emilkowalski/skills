@@ -1,0 +1,82 @@
+/* Menus, popovers, dialogs and tooltips that open and close smoothly, can turn
+   around halfway, and are really gone when they're closed: nothing to click or
+   tab into. They use the browser's own popover and dialog, which already do
+   Escape, clicking outside, and staying on top of everything. */
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+[popover],
+dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  transform-origin: var(--origin, top left); /* popup.js sets it */
+}
+/* Also when your own class gives it a display: grid. Otherwise it stays there,
+   invisible, and catches every click. It still fades out first. */
+[popover]:not(:popover-open),
+dialog:not([open]) {
+  display: none !important;
+  pointer-events: none; /* and while it fades, what's under it can be pressed */
+}
+[popover]:popover-open,
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+dialog,
+dialog::backdrop {
+  transition-duration: 200ms;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition:
+    opacity 200ms var(--ease-out),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+/* Where they start from. Has to come after the open state. */
+@starting-style {
+  [popover]:popover-open,
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The next tooltip in a row is just there. */
+[popover][data-instant] {
+  transition-duration: 0s;
+}
+
+/* Less motion: still a fade, no growing. */
+@media (prefers-reduced-motion: reduce) {
+  [popover],
+  dialog {
+    transform: none;
+  }
+  @starting-style {
+    [popover]:popover-open,
+    dialog[open] {
+      transform: none;
+    }
+  }
+}

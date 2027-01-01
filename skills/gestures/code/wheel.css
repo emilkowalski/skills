@@ -1,0 +1,62 @@
+.wheels {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+/* The band the values stop in. */
+.wheels::before {
+  content: "";
+  position: absolute;
+  inset: 80px 0 auto;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--wheel-band, rgb(127 127 127 / 0.14));
+}
+.wheel {
+  position: relative;
+  width: 80px;
+  height: 200px; /* five rows of 40 */
+  padding-block: 80px;
+  box-sizing: border-box;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  perspective: 600px;
+  border-radius: 10px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask: linear-gradient(transparent, #000 35% 65%, transparent);
+  mask: linear-gradient(transparent, #000 35% 65%, transparent);
+}
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+/* An outline would fade out with the mask, so it's drawn around the value in the middle,
+   of this column only: the arrows change that one. */
+.wheel:focus-visible {
+  --ring: linear-gradient(var(--focus, currentColor) 0 0) no-repeat;
+  outline: none;
+  background:
+    var(--ring) 0 80px / 100% 2px,
+    var(--ring) 0 118px / 100% 2px,
+    var(--ring) 0 80px / 2px 40px,
+    var(--ring) 100% 80px / 2px 40px;
+}
+.wheel:focus-visible .wheel-row {
+  text-decoration: none;
+}
+.wheel-row {
+  height: 40px;
+  line-height: 40px;
+  font-size: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: center;
+}
+.wheel:focus-visible .wheel-row {
+  color: var(--wheel-active, inherit);
+}

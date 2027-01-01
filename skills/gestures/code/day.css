@@ -1,0 +1,228 @@
+.day {
+  --event: #2563eb;
+  position: relative;
+  height: 70dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.day-grid {
+  position: relative;
+  margin-block: 12px;
+}
+.day-hour {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--day-line, rgb(127 127 127 / 0.22));
+  margin-left: 64px;
+  pointer-events: none;
+}
+.day-hour span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -9px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--day-muted, #666);
+}
+.day-area {
+  position: absolute;
+  inset: 0 8px 0 68px;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: cell;
+}
+.day-event {
+  position: absolute;
+  container-type: inline-size;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--event) 16%, var(--day-bg, #fff));
+  color: color-mix(in srgb, var(--event) 45%, var(--day-text, #000));
+  box-shadow: inset 3px 0 var(--event);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: grab;
+}
+.day-event b,
+.day-event span {
+  display: block;
+  padding-left: 3px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.day-event span {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Not enough room for two lines: one, with the title first. */
+.day-event[data-short] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 0;
+  font-size: 12px;
+  line-height: 14px;
+}
+.day-event[data-short] span {
+  flex: none;
+}
+/* Next to others on a phone: both times on two lines if it's long enough, or
+   where it starts, or only the title. */
+.day-event span + span {
+  display: none;
+}
+@container (max-width: 170px) {
+  .day-event:not([data-tall]) span,
+  .day-event[data-short]:not([data-tall]) span + span {
+    display: none;
+  }
+  .day-event:not([data-tall]) span + span {
+    display: block;
+  }
+  .day-event[data-tall] span {
+    white-space: normal;
+  }
+}
+.day-event[data-lifted] {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow:
+    inset 3px 0 var(--event),
+    0 6px 18px rgb(0 0 0 / 0.2);
+}
+.day-event:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--event);
+  outline-offset: 1px;
+}
+/* The edge you pull. It reaches a bit over the block, so a thumb can hit it. */
+.day-grip {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 -5px;
+  height: 14px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.day-grip::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 12px);
+  bottom: 7px;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--event);
+  opacity: 0.55;
+}
+/* On one line it's at the end, beside the text. */
+.day-event[data-short] .day-grip::before {
+  left: auto;
+  right: 8px;
+  bottom: 5px;
+}
+.day-event[data-short] {
+  padding-right: 38px;
+}
+@media (pointer: coarse) {
+  .day-grip {
+    height: 26px;
+    bottom: -12px;
+  }
+  .day-grip::before {
+    bottom: 14px;
+  }
+  .day-event[data-short] .day-grip {
+    height: 21px;
+  }
+  .day-event[data-short] .day-grip::before {
+    bottom: 12px;
+  }
+}
+.day[data-dragging],
+.day[data-dragging] * {
+  cursor: grabbing;
+}
+.day-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.day-dialog {
+  width: min(340px, calc(100vw - 32px));
+  padding: 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--day-bg, #fff);
+  color: var(--day-text, #171717);
+  box-shadow: 0 12px 48px rgb(0 0 0 / 0.25);
+}
+.day-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+.day-dialog form {
+  display: grid;
+  gap: 14px;
+}
+.day-dialog label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.day-dialog :is(input, select) {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgb(127 127 127 / 0.5);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+}
+.day-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.day-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.day-buttons button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #b91c1c;
+  font: inherit;
+  font-weight: 500;
+}
+.day-buttons button[value="save"] {
+  background: #2563eb;
+  color: #fff;
+}
+/* Somebody else's. */
+.day-event[data-fixed] {
+  background: color-mix(in oklab, currentColor 8%, var(--day-bg, #fff));
+  color: inherit;
+  cursor: default;
+}
+.day-event[data-fixed] .day-grip {
+  display: none;
+}
+.day-event[data-bump] {
+  outline: 2px solid var(--day-bump, #dc2626);
+  outline-offset: -1px;
+}

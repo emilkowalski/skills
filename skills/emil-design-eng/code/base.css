@@ -1,0 +1,120 @@
+/* The start of every page. Colors, type and spacing are yours. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+[hidden] {
+  display: none !important;
+}
+
+/* You can always see where the keyboard is. Never remove an outline without this. */
+:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+
+/* A heading that gets the focus when something opens isn't something to press. */
+:is(h1, h2, h3, p, dialog)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* An iPhone zooms the whole page into any field under 16px. */
+input,
+textarea,
+select {
+  font: inherit;
+  font-size: 16px;
+}
+
+button,
+[role="button"],
+summary {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button {
+  font: inherit;
+  color: inherit;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease;
+}
+button:active {
+  transform: scale(0.97);
+}
+@media (pointer: coarse) {
+  button,
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="range"]) {
+    min-height: 44px;
+  }
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+h1,
+h2,
+h3,
+li {
+  overflow-wrap: anywhere;
+}
+/* But "Remove" and a price are never squeezed into two pieces. */
+button,
+a,
+label,
+strong,
+b,
+time,
+output,
+data {
+  overflow-wrap: break-word;
+}
+input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* The page behind an open dialog stays where it is. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+/* For screen readers only. */
+.sr-only {
+  position: absolute;
+  left: 0; /* or one in a scrolling row makes the page wider */
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important; /* also when the page turns it on */
+  }
+  button:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,143 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: #fff;
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+.viewer[open] {
+  opacity: 1;
+}
+@starting-style {
+  .viewer[open] {
+    opacity: 0;
+  }
+}
+/* Fades as the photo is pulled away. */
+.viewer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #0a0a0a;
+  opacity: var(--shade, 1);
+}
+.viewer::backdrop {
+  background: none;
+}
+html:has(.viewer[open]) {
+  overflow: hidden;
+}
+.viewer-row {
+  position: absolute;
+  inset: 0;
+}
+.viewer-slide {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.viewer-slide > * {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 140px);
+}
+.viewer-slide > svg {
+  width: min(100%, 1100px);
+}
+.viewer button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(40 40 40 / 0.8);
+  color: #fff;
+  cursor: pointer;
+}
+.viewer button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.viewer button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+.viewer-top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(68px + env(safe-area-inset-top, 0px));
+  pointer-events: none;
+}
+.viewer-top button {
+  right: 12px;
+  bottom: 12px;
+  pointer-events: auto;
+}
+.viewer-count {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  font-size: 15px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+/* Readable over any photo, also a white one you zoomed into. */
+.viewer-count,
+.viewer-caption {
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: rgb(20 20 20 / 0.75);
+}
+.viewer-caption:empty {
+  display: none;
+}
+.viewer [data-do="previous"] {
+  left: 12px;
+  top: calc(50% - 22px);
+}
+.viewer [data-do="next"] {
+  right: 12px;
+  top: calc(50% - 22px);
+}
+.viewer-caption {
+  position: absolute;
+  inset: auto 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+/* On a phone you swipe, and the buttons would sit on the picture. */
+@media (hover: none) {
+  .viewer [data-do="previous"],
+  .viewer [data-do="next"] {
+    top: auto;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .viewer-caption {
+    inset-inline: 68px;
+  }
+}

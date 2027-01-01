@@ -1,0 +1,186 @@
+.dates {
+  --dates-accent: #171717;
+  --dates-on-accent: #fff;
+  position: relative;
+  max-width: 720px;
+}
+.dates-months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.dates h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 44px;
+  text-align: center;
+}
+.dates > button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  z-index: 1;
+}
+.dates > .dates-on {
+  left: auto;
+  right: 0;
+}
+.dates > button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.dates-week,
+.dates-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.dates-week {
+  font-size: 13px;
+  line-height: 32px;
+  text-align: center;
+  opacity: 0.7;
+}
+/* Always room for six weeks, so the page below doesn't move. */
+.dates-days {
+  grid-template-rows: repeat(6, 48px);
+}
+.dates-days button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  transition: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dates-days b {
+  font-weight: 500;
+}
+.dates-days small {
+  font-size: 11px;
+  line-height: 13px;
+  opacity: 0.75;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* No room for a word: the line through it says enough. */
+@media (max-width: 359px) {
+  .dates-days button[data-off] small {
+    display: none;
+  }
+}
+.dates-days button[data-off] {
+  opacity: 0.38;
+  text-decoration: line-through;
+  cursor: default;
+}
+/* Past a night that's taken: not for this stay. */
+.dates-days button[data-far] {
+  opacity: 0.45;
+}
+.dates-why {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #171717;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+.dates-why button {
+  display: block;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #171717;
+  font-size: 14px;
+  font-weight: 500;
+}
+.dates-why button[hidden] {
+  display: none;
+}
+/* The day itself, and the band that joins them. */
+.dates-days button::before,
+.dates-days button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+}
+.dates-days button::before {
+  z-index: -2;
+  border-radius: 0;
+}
+.dates-days button[data-in]::before,
+.dates-days button[data-open]:is([data-start], [data-end])::before {
+  background: color-mix(in srgb, var(--dates-accent) 12%, transparent);
+}
+.dates-days button[data-start]::before {
+  left: 50%;
+}
+.dates-days button[data-end]::before {
+  right: 50%;
+}
+.dates-days button:is([data-start], [data-end]) {
+  color: var(--dates-on-accent);
+  opacity: 1;
+  text-decoration: none;
+}
+.dates-days button:is([data-start], [data-end])::after {
+  background: var(--dates-accent);
+}
+.dates-days button[data-end][data-maybe] {
+  color: inherit;
+}
+.dates-days button[data-end][data-maybe]::after {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--dates-accent);
+}
+.dates-days button:focus-visible {
+  z-index: 1;
+  outline-offset: 1px;
+  border-radius: 10px;
+}
+@media (hover: hover) {
+  .dates-days button:not([data-off], [data-start], [data-end]):hover::after,
+  .dates > button:not(:disabled):hover {
+    background: rgb(127 127 127 / 0.16);
+  }
+}
+.dates-status {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

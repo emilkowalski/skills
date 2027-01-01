@@ -1,0 +1,154 @@
+.picker {
+  width: min(320px, 100%);
+}
+.pad {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.picker-square {
+  background:
+    linear-gradient(transparent, #000),
+    linear-gradient(90deg, #fff, transparent), var(--hue);
+}
+.pad-dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--picked);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    0 1px 4px rgb(0 0 0 / 0.3);
+}
+.pad-dot:focus-visible {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 2px;
+}
+.picker-hue {
+  margin: 8px 13px 0;
+}
+.picker .picker-hue::before {
+  inset: calc(50% - 8px) -13px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #f00,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00
+  );
+}
+.picker-hue .thumb {
+  width: 26px;
+  height: 26px;
+  top: calc(50% - 13px);
+  border: 3px solid #fff;
+  background: var(--hue);
+}
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.picker-now {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--picked);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
+}
+.picker-hex {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  padding-left: 12px;
+  border: 1px solid rgb(127 127 127 / 0.5);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.picker-hex:focus-within {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 1px;
+}
+.picker-hex input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    500 16px ui-monospace,
+    monospace;
+  outline: none;
+}
+.picker-copy {
+  flex: none;
+  width: 80px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--picker-button, #171717);
+  color: var(--picker-button-text, #fff);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.picker-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.picker-swatches:empty {
+  display: none;
+}
+.picker-swatches button {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
+  cursor: pointer;
+}
+.picker-say {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.picker-say:empty {
+  display: none;
+}
+/* A phone on its side: next to each other, so you see the hex while you drag. */
+@media (max-height: 520px) {
+  .picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 20px;
+    width: min(640px, 100%);
+  }
+  .picker-square {
+    aspect-ratio: auto;
+    height: min(240px, calc(100dvh - 48px));
+  }
+}

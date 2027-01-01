@@ -1,61 +1,167 @@
 ---
 name: gestures
-description: Build drag, swipe, and sheet interactions that track the finger 1:1 and stay interruptible. Use when building or fixing anything the user drags, swipes, flings, holds, or dismisses with a gesture — drawers, sheets, swipe-to-dismiss toasts and cards, drag-to-reorder, pull-to-refresh, hold-to-confirm — or when a gesture feels laggy, disconnected from the finger, jumps on release, or can't be caught mid-animation. Triggers on — gesture, drag, swipe, fling, sheet, snap points, Base UI Drawer, Vaul, Motion drag props, rubber-band, pull to refresh, hold to delete, touch-action, "doesn't follow my finger", "jumps when I let go", "can't grab it mid-animation".
+description: Tested code and rules for anything people drag, swipe, throw, hold, reorder, resize, scrub or expand. Use it before writing pointer, touch or drag code of any kind, for building it and for fixing it — bottom sheets, drawers, swipe cards, swipe actions on rows, carousels, sliders, range filters, before/after pictures, reorderable lists, boards, pull to refresh, hold to confirm, stacked toasts, cards that open into a full view, photo viewers, pinch zoom, crops, color pickers, knobs, wheel pickers, swipeable tabs, stories, things on a canvas or a calendar, resizable panels, audio players, day calendars, side drawers, long press menus, signatures, star ratings, file drops, stickers you turn and resize, timelines, emoji reactions, painting over a grid, trimming audio, version history, dragging into groups, connecting nodes, nested lists, 360° views, magnifiers, voice messages, ticking rows in one swipe — and when a gesture feels laggy, jumps on release, or can't be caught mid-animation.
 ---
 
-# Gesture-Driven UI
+# Gestures
 
-How to build gestures that feel physical. A gesture is direct manipulation: while the finger is down, the UI is the finger; the moment it lifts, physics takes over. Every rule below follows from that split.
+## Initial Response
 
-## First decision: build it, or use a solution that exists?
+If the user runs this skill on its own, with no request attached, reply only with:
 
-Doing a drawer gesture *right* means momentum-based dragging, overlay opacity matched to drag progress, velocity-aware dismissal, focus trapping, and Escape-to-close. That is weeks of edge cases, not an afternoon. **For a bottom sheet / drawer, default to [Base UI's Drawer](https://base-ui.com/react/components/drawer)** (`@base-ui/react/drawer`): swipe-to-dismiss, snap points, and focus trapping, because this is hard to hand-roll. If the project already uses another drawer library, such as Vaul, keep it. Build the gesture yourself only when no library covers the interaction (custom swipe cards, bespoke drag interactions). When unsure, read `../pick-ui-library/SKILL.md`.
+> I'm ready to help you build gestures that feel native, my knowledge comes from Emil Kowalski's design engineering philosophy.
 
-## The two phases of every gesture
+Otherwise, start on the request.
 
-Walk this split for any gesture you build. Mixing the phases up is the #1 cause of gestures that feel wrong.
+## Start from the tested code
 
-```
-Is the pointer currently down?
-├── Yes → TRACK phase: position maps 1:1 to the pointer.
-│         No easing. No duration. No spring. The element IS the finger.
-└── No  → RELEASE phase: physics finishes the motion.
-          A spring seeded with the release velocity, or a CSS transition
-          when the component is CSS-only (Base UI Drawer, hold-to-confirm). Never a keyframe.
-```
+Gestures look easy and are full of things you only notice with a finger on the glass. The files in [code/](code/) already handle them, and every one was tested in a browser with touch, mouse and keyboard input. So:
 
-### Track phase rules
+1. **Find what you're building in the table.** Read the comment at the top of that file, the first 45 lines: it's the manual, with the markup and the options. You don't need the rest, or the files it needs.
+2. **Write your page around it**: the content, the looks, the calls. Style through the variables and classes it names. Never write a second version of something a part already does, like counting, undo, buttons or keys.
+3. **Paste the parts in, don't type them.** Put one line in the `<head>`, before your own `<style>`, with `base.css` and the parts you call. What they need comes along.
 
-- **1:1 means 1:1.** Drive position from a `useMotionValue` (or direct `transform` writes), never a spring or a transition — a spring during tracking makes the element trail the finger and feel disconnected, like dragging something through syrup.
-- **Write `transform` directly on the dragged element.** Never update a CSS variable on a parent to move children: CSS variables are inheritable, so every change recalculates styles for all descendants. This exact bug made Vaul's drag laggy past ~20 list items; setting `transform` on the element fixed it.
-- **No React state per move event.** A re-render every pointermove drops frames. Motion values and direct style writes bypass the render cycle.
-- **Rubber-band at the edges.** Dragging past a boundary should move the element a fraction of the distance (Motion: `dragElastic` ≈ 0.2), not stop dead — hard stops feel like hitting a wall; resistance communicates "there's nothing further" physically.
+   ```html
+   <!-- paste: base.css deck.js popups.js -->
+   ```
 
-### Release phase rules
+   Then run `node <this skill's folder>/../emil-design-eng/code/paste.mjs index.html`. If you can't run it, read the files and paste them in unchanged.
 
-- **Custom drags finish with a spring, seeded with the gesture's velocity.** The element should leave the finger at the speed it was moving. A fixed-duration ease here makes every fling land identically, which reads as fake.
-- **Dismiss on distance OR velocity.** Passing a distance threshold (~40–50% of travel) dismisses, but so does a fast flick over a short distance. In Motion, read the distance from `onDragEnd`'s `info.offset` and track the speed yourself (see below). Distance-only thresholds make flicks feel ignored. The flick has to point the way the element is going (`Math.sign(velocity) === Math.sign(offset)`), or a quick flick back to cancel dismisses it. A flick back also wins over distance: past the threshold and moving home again still means cancel. If the finger rests before lifting, its speed is zero. Use the speed of the last move, or zero if that was more than ~50ms before the release: a finger that stopped sends no more moves, so the last one still looks fast. Averaging over a longer window hides a quick change of direction.
-- **Bounce belongs only at the end of a drag.** A drag applies force — like throwing a ball at a wall — so a slight bounce on release feels physical. The same element closed by a button press gets **zero** bounce: no force was applied. Keep bounce at 0.1–0.3, and remember bounce scales inversely with element size (smaller elements need more bounce to read the same).
-- **A cancelled gesture isn't a release.** `pointercancel` fires when the browser takes over, usually to scroll. Always return to rest and skip both tests. Motion calls `onDragEnd` for it too, so check `event.type === "pointercancel"`.
-- **Leave the screen, not the box.** Animate a dismissed element past the edge of the viewport. One card width isn't enough on a wide screen, and it pops out of view while still visible.
-- **Snap-back is fast.** If the gesture doesn't pass the threshold, return quickly with the spring — a slow snap-back feels like the UI is disagreeing with the user in slow motion.
+4. **Your own code goes in `<script type="module">`** at the end of the body. In a plain script, a `const top`, `name` or `status` clashes with the browser's own and nothing on the page works.
+5. **Look at it**: see [Before you're done](#before-youre-done).
 
-## Interruptibility is non-negotiable
+**Nothing fits?** Build it on `drag.js` and `spring.js`. Never write your own pointer handlers.
 
-The user must be able to catch a sheet mid-close and drag it back. Springs allow this: when retargeted mid-flight they keep their current velocity, so the redirect is seamless. CSS `@keyframes` restart from zero and cannot be caught — this is why Sonner's early CSS enter animation made toasts jump when a second toast arrived. **Never use a keyframe animation on anything a gesture can touch.** CSS transitions and springs only. When you track the position yourself, read where the element is on screen right now (`getComputedStyle(el).transform`) on pointer down. Your state already holds the target, so starting from that makes it jump.
+| Building | Part | The call |
+| --- | --- | --- |
+| Swipe cards | `deck.js` | `deck(box, { items, card, left, right, buttons, piles, changed })` |
+| Rows with swipe actions, or that open to show two or three choices | `rows.js` | `rows(ul, { left, right, undo })` |
+| Bottom sheet | `sheet.js` | `sheet(el, { stops: [".peek", 0.95] })` |
+| Drawer from the side, mobile menu, cart | `drawer.js` | `drawer(dialog, { side: "left" })` |
+| Carousel, gallery, onboarding steps | `carousel.js` | `carousel(strip, { previous, next, dots })` |
+| Photos that open full screen, with zoom | `viewer.js` | `viewer(grid)` |
+| Range filter, slider | `slider.js` | `slider(track, { min, max, values, fields })` |
+| Before/after picture | `slider.js` | `compare(el, { label, changed })` |
+| Trim a sound or video, pick a clip | `trim.js` | `trim(el, { length, start, end, src, changed })` |
+| Go back through versions of a text, a history | `versions.js` | `versions(el, { list, changed, restore })` |
+| Audio or podcast player, a voice note | `player.js` | `player(el, { src, title, artist })` |
+| Reorder a list | `reorder.js` | `reorder(ul, { handle: ".grip", changed })` |
+| Reorder a grid of photos, icons, widgets | `tiles.js` | `tiles(grid, { changed })` |
+| Board with columns | `board.js` | `board(el, { changed })` |
+| Day calendar you drag on, a room where bookings can't overlap | `day.js` | `day(el, { events, solo, changed })` |
+| Notes, pictures or widgets you put anywhere, throw in a bin, or fling across a table | `free.js` | `free(canvas, { items: ".note", changed, bin, slides })` |
+| Stickers or pictures you move, turn and resize, from a tray too | `handles.js` | `handles(card, { items: ".sticker", changed })` |
+| Resizable panels, table columns | `split.js` | `split(line, { size, min, max, vertical })` |
+| Select several things with a box | `lasso.js` | `lasso(area, { items, changed })` |
+| Tick a lot of rows in one swipe, like in a mail app | `sweep.js` | `sweep(list, { items, changed })` |
+| Paint over a grid: free hours, pixels, opening times | `cells.js` | `cells(grid, { changed })` |
+| Pull to refresh | `pull.js` | `pull(list, { refresh })` |
+| Hold to confirm | `hold.js` | `hold(button, { time: 1500, run, done })` |
+| Slide to confirm, unlock or pay | `commit.js` | `commit(el, { run })` |
+| Long press or right click for a menu | `press.js` | `press(el, actions, { button })` |
+| Reactions on a message, slide to one and let go | `press.js` | `press(el, reactions, { row: true, button })` |
+| Stacked toasts | `toasts.js` | `toast("Archived", { id: "undo", action })` |
+| Card that opens into its full view | `expand.js` | `expand(dialog, { fill })` |
+| Tabs you swipe between | `tabs.js` | `tabs(el)` |
+| Stories | `stories.js` | `stories(dialog, { time: 5000 })` |
+| Color picker | `picker.js` | `picker(el, { value, changed })` |
+| Crop a picture | `crop.js` | `crop(el, { round: true, save })` |
+| Pinch zoom, a map or canvas you move around | `zoom.js` | `zoom(frame, picture, { max: 4, fit })` |
+| Equalizer, focus point, anything in two directions | `pad.js` | `pad(square, { x, y, changed })` |
+| Round knob, dial | `knob.js` | `knob(el, { min, max, value })` |
+| Wheel picker for a time, date or amount | `wheel.js` | `wheel(el, { values, value, label, loop })` |
+| Divide a budget or a day: the lines of a pie or a bar | `shares.js` | `shares(el, { parts, kind, format, changed })` |
+| Hold to record a voice message, slide up to lock | `record.js` | `record(button, { bar, send })` |
+| Number with − and +, hold to go faster: guests, quantity | `stepper.js` | `stepper(el, { label, value, min, max, changed })` |
+| Drag on a label to change a number | `scrub.js` | `scrub(label, input, { step })` |
+| Signature, drawing | `sign.js` | `sign(box, { color, changed })` |
+| Star rating | `stars.js` | `stars(el, { value, changed })` |
+| Upload by dropping files | `files.js` | `files(el, { accept, max, upload })` |
+| Blocks in rows on a timeline: clips, bookings, a plan | `timeline.js` | `timeline(el, { rows, items, to, unit, changed })` |
+| Drag things into groups: seats, teams, a week, a basket | `drop.js` | `drop(el, { items, zones, accepts, changed })` |
+| Boxes connected by lines: a flow, an automation | `nodes.js` | `nodes(el, { nodes, links, changed })` |
+| Nested list: pages, folders, an outline | `tree.js` | `tree(ul, { items, changed, open })` |
+| Something small that floats and snaps to a corner | `corners.js` | `corners(el, { at, keep, changed })` |
+| Turn a product around, 360° | `spin.js` | `spin(el, { draw, frames, label })` |
+| Magnifier over a picture | `loupe.js` | `loupe(el)` |
+| Videos or clips you swipe through, full height | `feed.js` | `feed(el, { previous, next, changed })` |
+| Scratch card, steam or frost you wipe away | `scratch.js` | `scratch(el, { button, done, back })` |
+| Swatches or cards that spread out like a fan | `fan.js` | `fan(el, { label, changed })` |
 
-## Linked values
+These aren't gestures and live in `../emil-design-eng/code/`. Same rules, and the paste script knows them too:
 
-The dragged element is rarely alone — an overlay fades, the page behind scales. Derive these from drag progress, don't animate them separately:
+| Building | Part | The call |
+| --- | --- | --- |
+| Menus, popovers, dialogs, tooltips | `popups.js` | `popup(button, panel, { menu: true })`, `tooltips()` |
+| Date picker, a stay with prices, a date range | `dates.js` | `dates(el, { nights, off, note, changed })` |
+| Command menu, ⌘K, quick switcher | `command.js` | `command(items, { button, placeholder })` |
+| Charts, lines or bars, with values on hover and tap, or a part you select by dragging | `chart.js` | `chart(el, { label, points, kind, format, range })` |
+| Rows that open underneath, questions and answers | `fold.js` | `fold(list, { one, row, changed })` |
 
-```jsx
-const y = useMotionValue(0);
-const overlayOpacity = useTransform(y, [0, drawerHeight], [1, 0]);
-```
+**In React**, copy the files as modules, export the functions, and call them in an effect with a ref: `useEffect(() => drag(ref.current, { … }), [])`. `drag` returns its own cleanup. Position lives in the spring and is written to `style`, never in state: a render per move drops frames. If the project already has Sonner, Vaul, Base UI or dnd-kit, use that for its component instead.
 
-One source of truth means the overlay is always exactly as faded as the drawer is dismissed — including mid-gesture, including when the user reverses. Two separate animations drift apart the moment a gesture is interrupted.
+## What the code can't decide for you
 
-## Motion drag props
+- **Everything a gesture does also has a button.** Swiping is a shortcut. Archive, skip, next, move up and close need something to click, for a mouse, a keyboard and a screen reader. The parts above bring theirs or take yours. For something of your own, make them.
+- **Close enough counts.** People can't hit an edge or a line to the pixel. Within about 16px of the end, the middle or a wall it goes all the way there, and a fold, a match or a level is done.
+- **It stays the same thing.** What was a striped shirt in the tray is a striped shirt in the suitcase, with its name. Only its size may change.
+- **Undo instead of asking.** A swipe that removes something puts up a toast with Undo, and Undo puts it back where it was.
+- **A value stays where they let go.** A blind at 50%, a volume or a split isn't thrown, however fast the finger was. Only use `vx` and `aim` for things that have stops, or that leave.
+- **On a track it goes to where they press**, and stays under the finger: a slider, a waveform, a timeline, a ring. Don't move it by the distance from wherever it was.
+- **What's drawn around a control belongs to it.** People put their finger on the ticks around a dial and the numbers under a slider. They work like the control itself.
+- **Dropped where it can't go, it goes back** to where it was, and says why. Only a drop on nothing, or a bin, takes something away.
+- **Held at the edge of the screen, it scrolls along.** Otherwise nobody can drag further than what they see.
+- **A finger on it stops it.** Something that moves by itself, like a record, a marquee or a slideshow, stands still from `pointerdown` on, not from the first move, and goes on when they let go. With `prefers-reduced-motion` it doesn't start by itself at all.
+- **On a grid, it's the cell under the finger.** Inside a row means that row, also in its upper half. Don't round to the nearest line.
+- **Everything along the way counts.** Painting, wiping, or picking up what the finger crosses: give `drag` the option `every: 6`, or a quick finger skips the start and half of the rest.
+- **It leaves the way it was thrown**, past the edge of the window, and at the speed it left the finger. It enters and exits on the same side.
+- **On the way back means they changed their mind.** `end` gets `back` for that. For anything that swipes away, back means it stays, however far or fast it went.
+- **What's behind shows what's coming.** A color and an icon appear as you drag, and change at the point where letting go will do it. That's the only way to know how far is far enough.
+- **Derive the rest from the position.** Backdrop, badge, a price or a percentage next to it: all calculated from the same number, while it's dragged and not after, so they can't get out of step.
+- **Say what happens to it.** "Snoozed until tomorrow, 9:00" and not "Snoozed". If something moves to another place, like an archive, that place is on the page and shows it.
+- **The words come from the same state as the picture.** "Playing" while it's held still, or "same length" next to +170 m, is worse than no text. Write one function that draws both, and call it after every change.
+- **A number that changes has room for its longest value**: `font-variant-numeric: tabular-nums` and its own line or a fixed width, so nothing next to it moves or wraps.
+- **What people make is still there after a reload.** Order, cards, notes, events, settings: save them in `localStorage` in `changed`, in a `try`, and read them back at the start.
+- **"Tomorrow at 9" happens tomorrow at 9.** Something that's snoozed, scheduled or runs out is saved with its time, stays away after a reload, and comes back by itself while the page is open: check every few seconds and on `visibilitychange`, not with one long timer.
+- **What people type stays whole.** A long name wraps with `overflow-wrap: anywhere`. No `maxlength`: it cuts off the end of what they paste without saying so.
+- **What it says is true on this screen.** Some parts give you their hint, like `d.hint`: always use that one, and write your own only when there is none. "Drag the divider" isn't, on a phone that shows one panel at a time. Neither is "press Space" for someone with only a finger, or "in 1 min" when it's already time: work a countdown out again every second, all of it from one clock. How to start a drag stands above what they drag, not under it.
+- **There's something to try right away.** Start with believable content: six to ten items in a list, a board with cards in every column. An empty state is for later, not for the first look.
+- **It starts the way they described it.** "A sheet that peeks over the map" is peeking when the page opens, not after a tap on something.
+- **Reserve the space.** Dragging, dropping and refreshing never make the rest of the page jump. A hint or a message above it gets a `min-height` for its longest text on a phone, usually two lines. Something that flies out sideways needs `html { overflow-x: clip }`, or a phone zooms out to fit it in.
+- **It stays under the finger.** If a control changes what's above it, like a timeline under a text, that part gets a fixed height and scrolls by itself. Otherwise the control runs away while they drag it.
+- **The focus never lands on Undo by itself.** If the button they pressed is gone, focus the text that says what happened, with `tabindex="-1"`. On Undo, a second quick Enter takes it all back.
+- **One Undo, for everything they just did.** Give those toasts the same `id` and `many: (n) => `${n} archived``: two quick ones become "2 archived", and Undo brings back both. Close it when they take it back another way. After an Undo, no text on the page still says that it happened, also not the one for screen readers.
+- **What was moved last lies on top**, also after they let go, and also when it was several.
+- **What they're choosing for stays in view.** When a swiped row shows choices, its name is still there: `choices` in `rows.js` does that.
+- **Keep the controls clear.** Toasts sit at the bottom right, and at the bottom on a phone, so the buttons people need next go at the top or in the middle of the page, never there.
+- **A phone screen on a computer is still narrow.** A list, a board of departures or a chat gets a `max-width` of about 480 to 640px and sits in the middle, or what belongs together ends up at both ends of the screen.
+- **What it changes is on the screen while they drag it.** On a phone, a timeline or a slider sticks to the bottom under the picture it plays, and the part that changes scrolls into view. Out of sight, dragging feels like nothing happens.
+- **Doing it again on something that's done does nothing.** A second swipe on "Nudged" says it's already sent, and doesn't send another one.
+- **With reduced motion, a flick goes one further**, not five. Without seeing it travel, a jump over several looks like a mistake.
+- **`bounce` stays 0**, up to 0.2 after a throw. A click has no force behind it, so nothing that was clicked bounces.
+
+## On a grid of time
+
+A day calendar is `day.js`, and a trimmer is `trim.js`. Clips, bookings and plans in rows are `timeline.js`. For something else, like a week with columns, use `drag` along the axis of time and round every position to the step before you draw it, so what you see is what you get.
+
+- **Moving and resizing** are two `drag`s: one on the block, one on a strip of 12px at its edge with `handle: edge` and `data-no-drag` on the strip, so the first one leaves it alone. A block never gets shorter than one step or longer than the axis.
+- On touch, a drag on the empty grid has to scroll. A tap makes a block, or holding for a moment and then dragging.
+- The block shows its time while it changes, all of it, also in a narrow column on a phone: "10:15 – 11:00" goes on two lines before it ends in "…". Blocks at the same time sit next to each other, each with its share of the room.
+- Keyboard: a block is a button. Arrows move it by a step, with Shift they change its end, Enter opens it, Delete removes it with Undo. Escape during a drag puts everything back.
+
+## Pictures
+
+A gallery of gradients can't be judged by anyone, and neither can the gesture on it. If the request is about photos and there are none:
+
+- Draw each one as an inline SVG scene that shows what its caption says, from a dozen shapes or more. A bedroom has a bed with pillows, a lamp and a window. A lake has water, a far shore, trees and a jetty. Someone who can't read the caption should still be able to name it.
+- **Every picture is a different scene**, not one drawing in other colors, and with its own light: morning, night, inside, outside.
+- **Something people point at**, like a body, a car or a floor plan, is one clear outline with every part at its real proportions: two whole legs with feet, not two strips. Only what's inside counts: test with `isPointInFill`.
+- A before and an after are the same drawing twice, drawn from one function or `<symbol>`, so everything lines up. The after is clean and in full color. The before has what the service repairs: faded, stained, scratched, torn. Two half pictures don't work: each one is complete, and the difference shows everywhere.
+- Leave a comment where the real photos go.
+
+## If you write in Motion
+
+Motion's `drag` does the tracking well, but three things need care. The full version for a sheet:
 
 ```jsx
 const y = useMotionValue(0);
@@ -83,52 +189,43 @@ const last = useRef({ t: 0, velocity: 0 });
 />
 ```
 
-Don't use `info.velocity` for the decision: Motion averages it over 100ms, so a quick flick back can still read as moving forward.
+- **Don't use `info.velocity` to decide.** Motion averages it over 100ms, so a quick flick back still reads as moving forward.
+- **`dragMomentum` is on by default.** Right for a flung card, wrong for anything that should stop where the finger stops.
+- **Write `transform` on the element that moves**, never a CSS variable on a parent: that recalculates the styles of everything inside. This exact bug made Vaul's drag laggy past about 20 list items.
 
-`dragMomentum` is on by default — right for a flung card, wrong for a simple reposition; disable it when the element should stop where the finger stops. The example above disables it because `onDragEnd` hands the release to its own spring. `dragConstraints` takes a ref or bounds object.
+With Base UI's Drawer, use `cubic-bezier(0.32, 0.72, 0, 1)` over 500ms, and turn the transition off with `[data-swiping]` while the finger is down. A small floating drawer takes 200ms. Mark things inside that shouldn't start a drag with `data-base-ui-swipe-ignore`.
 
-## Sheets without springs: the iOS sheet curve
+## Before you're done
 
-Base UI's Drawer is unstyled, so its motion is yours to write. Use the curve Vaul uses to mimic the iOS sheet with pure CSS: `cubic-bezier(0.32, 0.72, 0, 1)` over **500ms**. The curve is extremely steep at the start — that's what lets a 500ms duration still feel snappy while landing with a spring-like gentle settle. Three rules for it:
+**Look at it.** This opens your page in Chrome on a computer, a phone and a phone on its side, presses and drags everything, and lists what went wrong:
 
-- A **small floating drawer** (not touching the screen edge) should override to ~200ms — the 500ms iOS timing only reads right on a full-width edge-attached sheet:
-  ```css
-  .DrawerPopup    { transition: transform 0.2s cubic-bezier(0.165, 0.84, 0.44, 1); }
-  .DrawerBackdrop { transition: opacity  0.2s cubic-bezier(0.165, 0.84, 0.44, 1); }
-  ```
-- **The component must feel like a single entity.** If the drawer opens in 200ms, its height changes and content crossfades must live in the same timing family — one slow sub-animation makes the whole thing feel broken.
-- **No transition while the finger is down.** The popup has `data-swiping` during a drag, so turn the transition off there (`.DrawerPopup[data-swiping] { transition: none; }`), or the drawer trails the finger.
+```bash
+node <this skill's folder>/../emil-design-eng/code/look.mjs index.html
+```
 
-Mark interactive children with `data-base-ui-swipe-ignore` so pressing a button inside the drawer doesn't start a drag. On a widget that scrolls along one axis, like a horizontal row of chips, set it to `x` so vertical drags still move the drawer. With Vaul, the attribute is `data-vaul-no-drag`.
+Fix every line it prints, unless it's meant that way. Then **open the pictures it saved and look at them**, the phone ones first, as if somebody else made this. Is anything cut off, crowded, empty, off center, or hard to read on a picture? Can you tell what each drawing shows? Fix that too, and run it again until there's nothing left. A page nobody looked at is where the embarrassing mistakes are.
 
-## Spatial consistency
+**Then use it like the person it's for.** Write down what they come to do, eight to twelve steps, with a change of mind, one mistake, doing it twice and a reload. This does it on a phone and prints what the page says after every step:
 
-**An element dismisses in the direction it entered.** Sonner's toast slides up from the bottom, so swipe-down dismisses it — enter and exit share one axis, which is what makes the gesture feel discoverable and intuitive without instruction. A gesture that dismisses along an axis the element never moved on has to be learned; one that reverses the entrance is *felt*.
+```bash
+node <this skill's folder>/../emil-design-eng/code/look.mjs index.html --do "drag Water the basil by -200,0; press Tomorrow; press Undo; reload"
+```
 
-## Hold gestures are asymmetric
+Read it as that person. Is every sentence true now? Did what they wanted happen, on the screen and not somewhere below it? Do they know what to do next? Fix what isn't right.
 
-Hold-to-delete and similar press-and-hold interactions use **`linear`** during the hold — the animation visualizes time passing, and time passes linearly; any other curve lies about how long is left. On release before completion, snap back fast with `ease-out`. The deliberate phase is slow and honest; the cancel is instant. Symmetric timing here is a bug.
+Then go through what a script can't see:
 
-Fire the action from a timer you start on press, not from `transitionend`. A second press while the fill drains reverses the transition, and browsers shorten a reversed transition, so the action can fire early. Start the fill from empty on every press, so it always shows the time that's left.
+- [ ] Read the request again and do it on your page, word by word. If they want to pull a thread through beads of their choice, putting eight beads in another order isn't it.
+- [ ] Every gesture also has a button, and the keyboard reaches it.
+- [ ] Fast and twice in a row works: five quick clicks, a swipe while the last one is still leaving, Undo and swipe again.
+- [ ] Nothing covers the controls on a phone. What you change, its result and the button that finishes it, like Pay or Save, are on one screen of 390×780, and the first two also on its side (780×390).
+- [ ] Images can't be dragged out or selected: `draggable="false"` and `user-select: none` on what moves.
+- [ ] What changed is announced in a `role="status"` element, and the focus isn't lost when something is removed.
+- [ ] Empty, one, first and last: no more cards, "1 bike matches", the last slide.
+- [ ] No `MutationObserver` or `ResizeObserver` changes what it watches. That's an endless loop, and the page freezes.
+- [ ] Text next to a gesture, like a count, a price or a percentage, is right while it's dragged.
 
-Sliding off the button cancels. On touch, `pointerleave` won't tell you: the browser captures the pointer for the element you pressed. Check on `pointermove` that the finger is still inside the button's box.
-
-## Touch checklist
-
-Run through this for every gesture you ship:
-
-- **Test on a real phone** — hit the dev server by local IP. Trackpad simulation lies about touch, and a 60Hz desktop monitor hides opacity-transition roughness that a 120Hz phone shows.
-- **Hit targets ≥ 44×44px.** Enlarge small visual targets with an invisible `::before` hitbox instead of growing the layout.
-- **`touch-action`** on the drag axis (`touch-action: pan-x` for a vertical drag, etc.) so the browser doesn't fight the gesture with native scrolling.
-- **Gate hover effects** behind `@media (hover: hover) and (pointer: fine)` — touch fires phantom hovers on tap.
-
-## Reduced motion
-
-Tracking is direct manipulation — the user is producing the motion — so it stays. What reduces: momentum flings, bounce, and any decorative motion around the gesture. On release under `prefers-reduced-motion`, settle with a short opacity/position change instead of a bouncy spring.
-
-## When it still feels wrong
-
-A "weird" spring is usually fixed by increasing `damping`. A gesture that stutters is a performance problem — check the track-phase rules above first, then use `/improve-animations performance`. To diagnose a feeling you can't name, record the gesture and scrub it frame by frame.
+If you couldn't run it, say so. Say what to try on a real phone first.
 
 ---
 
