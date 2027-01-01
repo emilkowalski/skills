@@ -127,10 +127,16 @@ The browser scrolls the focused field into view. The button below it can still b
 
 On a short form that scrolls with the page, call `revealSubmit` when the keyboard opens and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle first. On Safari, `offsetTop` can still change after `pageTop` stops. Leave up to 12px above the keyboard. Shrink that gap if the field and button only just fit.
 
+**A short page can run out of scroll room.** If it does, put an empty `<div aria-hidden="true"></div>` at the end of the page content and pass it as `spacer`. Keep it in normal flow and prevent flex shrinking so it extends the document. Clear `spacer.style.height` when the keyboard closes or the form unmounts.
+
 ```js
-function revealSubmit(field, submit) {
+function revealSubmit(field, submit, spacer) {
   const view = window.visualViewport;
   if (!view || view.scale !== 1 || document.activeElement !== field) return;
+  if (spacer) {
+    const covered = Math.max(0, document.documentElement.clientHeight - view.height);
+    spacer.style.height = `${Math.ceil(covered) + 12}px`;
+  }
   const room = field.getBoundingClientRect().top - view.offsetTop;
   const hidden = submit.getBoundingClientRect().bottom - (view.offsetTop + view.height);
   if (hidden > room) return;
@@ -140,7 +146,7 @@ function revealSubmit(field, submit) {
 }
 ```
 
-In a sheet, measure and scroll the sheet's own content. If the scroller runs out of room, add temporary bottom padding for the part the keyboard still covers. Remove it when the keyboard closes. If the form is too tall, prioritize the field and its error and let the user scroll. Never pull them back on every scroll event.
+In a sheet, measure, pad and scroll the sheet's own content. If the form is too tall, prioritize the field and its error and let the user scroll. Never pull them back on every scroll event.
 
 **Submit a wrong value, correct it and submit again.** If tapping submit blurs the field and validation immediately refocuses it, the keyboard can close and reopen. Check `event.pointerType === "touch"` on the button's `pointerdown`. Only for that press, prevent the default on `mousedown` while the field is focused. Preserve `click`, form submission and keyboard navigation. If the form stays mounted after success and input is complete, dismiss the keyboard by blurring the field.
 
