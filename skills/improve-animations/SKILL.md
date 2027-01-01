@@ -46,7 +46,7 @@ If the user named one (`/improve-animations remove`), use it. Otherwise pick fro
 | "It jumps when I click quickly", "it restarts", "I can't close it while it opens", "is this interruptible?" | `interrupt` |
 | "It stutters", "it's janky", "it drops frames", "should I add `will-change`?" | `performance` |
 
-Then **read that way's file and follow it from top to bottom.** Read exactly one, plus [RULES.md](RULES.md) when it points you there. Say which way you're using in one short line, so the user can redirect you.
+Then **read that way's file and follow it from top to bottom.** Load only the files it calls for. In particular, `execute <plan>` ends with a review of the executor's diff using [REVIEW.md](REVIEW.md). Say which way you're using in one short line, so the user can redirect you.
 
 If it's unclear whether the problem is *bad* motion, *missing* motion, or *too much* motion, ask that one question. If the request covers two ways, do the first, report, and offer the second. For a cleanup of a whole app the order is `remove`, `audit`, `find`, `interrupt`, `performance`: there's no point in fixing an animation you're about to delete.
 
