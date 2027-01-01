@@ -1,6 +1,6 @@
 ---
 name: mobile-native
-description: Make a web app feel native on a phone — the small CSS and meta-tag fixes that separate "a website in a browser" from something that feels installed. Covers sticky hover states, tap highlight flashes, the 100vh bug, inputs that zoom the page, laggy taps, pull-to-refresh hijacking scroll, content under the notch, long-press selecting button text, carousels that scroll the wrong way, mismatched status bars, and the rule that you test on real hardware. Use when a web app is being built for or reviewed on mobile, when something "works in Chrome but feels wrong on my phone", when building a PWA, a bottom sheet, a carousel, a full-screen layout, or any touch interaction. For motion itself use emil-design-eng; for React Native use animate-expo.
+description: Make a web app feel native on a phone — the small CSS and meta-tag fixes that separate "a website in a browser" from something that feels installed. Covers sticky hover states, tap highlight flashes, the 100vh bug, inputs that zoom the page, the keyboard covering a submit button, laggy taps, pull-to-refresh hijacking scroll, content under the notch, long-press selecting button text, carousels that scroll the wrong way, mismatched status bars, and the rule that you test on real hardware. Use when a web app is being built for or reviewed on mobile, when something "works in Chrome but feels wrong on my phone", when building a PWA, a bottom sheet, a carousel, a full-screen layout, or any touch interaction. For motion itself use emil-design-eng; for React Native use animate-expo.
 ---
 
 # Feeling Native On Mobile
@@ -44,6 +44,7 @@ Start here. Match what the user is seeing, then read the matching section for th
 | Gray/blue flash on tap | Kill `-webkit-tap-highlight-color` |
 | Layout has wrong height | `100dvh` (app) or `100svh` (hero) |
 | Page zooms into input | Input font size 16px at the minimum |
+| Keyboard covers submit or jumps on a validation error | Keep the field focused and reveal the button after the browser scrolls |
 | Tap feels laggy | Feedback on pointer-down + `touch-action: manipulation` |
 | Pull-to-refresh hijacks scroll | `overscroll-behavior: none` on `html, body` |
 | Content stops at the notch | `viewport-fit=cover` + `env(safe-area-inset-*)` |
@@ -119,6 +120,28 @@ If the design calls for smaller text in inputs on desktop, scale it up only wher
 ```
 
 While you're in the inputs, set the keyboard: `inputmode="numeric"` for codes, `inputmode="decimal"` for amounts, `type="email"` and `type="tel"` for their fields, `autocapitalize="none"` and `autocorrect="off"` on usernames and codes, `enterkeyhint="send"` / `"search"` / `"done"` so the return key says what it does.
+
+#### The keyboard covers the submit button
+
+The browser scrolls the focused field into view. The button below it can still be under the keyboard, even with `interactive-widget=resizes-content`.
+
+On a short form, check with the keyboard open after focus and again after an inline error appears. Wait for scroll and resize events on the window and `visualViewport` to settle. On Safari, `offsetTop` can still change after `pageTop` stops. If the page scrolls, call this helper to leave 12px above the keyboard when both the field and button fit.
+
+```js
+function revealSubmit(field, submit) {
+  const view = window.visualViewport;
+  if (!view || view.scale !== 1 || document.activeElement !== field) return;
+  const room = field.getBoundingClientRect().top - view.offsetTop - 12;
+  const hidden = submit.getBoundingClientRect().bottom + 12 - (view.offsetTop + view.height);
+  if (hidden > 0 && hidden <= room) {
+    window.scrollBy({ top: Math.ceil(hidden), behavior: "instant" });
+  }
+}
+```
+
+In a sheet, measure and scroll the sheet's own content. If the scroller runs out of room, add temporary bottom padding for the part the keyboard still covers. Remove it when the keyboard closes. If the form is too tall, prioritize the field and its error and let the user scroll. Never pull them back on every scroll event.
+
+**Submit a wrong value, correct it and submit again.** If the tap blurs the field and validation immediately refocuses it, the keyboard can close and reopen. For that touch press only, prevent the submit button's `mousedown` default while the field is focused. Leave `click`, form submission and keyboard navigation alone.
 
 ### 5. Tap feels laggy
 
@@ -293,6 +316,7 @@ Self-check before you finish.
 | Ungated `:hover` | `@media (hover: hover) and (pointer: fine)` |
 | `100vh` for an app shell or bottom-pinned UI | `100dvh` |
 | `100dvh` on a marketing hero | `100svh` (no layout shift on scroll) |
+| Scrolling as soon as the field gets focus | Let the browser scroll, then check what the keyboard still covers |
 | Press feedback on `click` only | `:active` / `pointerdown` |
 | `touchmove` + `preventDefault()` to stop overscroll | `overscroll-behavior` |
 | `user-select: none` on `body` | Only on controls |
