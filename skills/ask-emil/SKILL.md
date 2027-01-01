@@ -42,6 +42,8 @@ Not feature work. Run these when you have a spare moment, or when the app "feels
 
 With `review`, `interrupt`, and `performance` from the main flow, that's all six ways to use it. If the user isn't sure which, ask whether the problem is *bad* motion, *missing* motion, or *too much* motion.
 
+No particular problem in mind, just time or usage to spend on the app? **`/find-me-a-prompt`** looks at the project, finds which prompts from https://aiforui.dev/prompts fit it, and runs the one you pick. It isn't only about motion: it covers state, performance, copy, and cleanup too.
+
 ## References underneath
 
 Model-invoked skills the others lean on. Reach for them directly when the **knowledge**, not a process, is what's missing.
@@ -74,6 +76,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 | "It jumps when I click quickly" | `/improve-animations interrupt` |
 | "What's that bouncy thing called?" | `/animation-vocabulary` |
 | "Stop making that mistake" | `/learn-taste` |
+| "What should I run on this project?" / "I have usage left" | `/find-me-a-prompt` |
 
 ---
 
