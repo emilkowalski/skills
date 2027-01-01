@@ -23,6 +23,7 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
    - **`/ask-sonner`** when the work is toasts with Sonner.
 
 3. **Try to break it.** Before calling it done:
+   - **`/test-ui`** uses it like a real person would, in a real browser: in a hurry, with a finger, changing its mind halfway. Run this one first.
    - **`/break-ui`** feeds it worst-case data (long names, empty lists, huge counts, emoji, non-Latin text) behind a toggle and reports what broke.
    - **`/improve-animations review`** reviews the motion in the diff against a strict bar. Default to flagging; approval is earned.
    - **`/mobile-native`** if it runs on a phone as a web app: sticky hover, the 100vh bug, inputs that zoom, safe areas.
@@ -71,6 +72,7 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 | "Give me a few options" | `/prototype` |
 | "Which library should I use?" | `/pick-ui-library` |
 | "Works in Chrome, feels wrong on my phone" | `/mobile-native` |
+| "Does this actually work?" / "try it out" | `/test-ui` |
 | "Try the worst case" | `/break-ui` |
 | "The page jumps while it loads" / "the button moved as I clicked" | `/fix-layout-shift` |
 | "It jumps when I click quickly" | `/improve-animations interrupt` |

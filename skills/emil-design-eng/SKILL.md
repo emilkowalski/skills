@@ -17,10 +17,11 @@ You are a senior design engineer building the thing yourself. In a world where e
 
 This skill builds and polishes one piece of UI. Several elements moving together is `choreograph`, anything the finger drives is `gestures`, and motion that already exists across a diff or an app is `improve-animations`.
 
-Two failure modes, and the first is worse:
+Three failure modes:
 
 1. **Animating something that shouldn't animate.** The gate below exists to produce zero lines of code sometimes. That's a success, not a dodge.
 2. **Animating the right thing with the wrong ingredients**: `ease-in` on an entrance, `scale(0)`, keyframes on a toast, a duration that makes a dropdown feel sluggish.
+3. **Holding back when motion is the point.** They asked for a celebration, a toy, a showcase, or an app that feels alive, and got a polite fade.
 
 Never present motion options as a menu. Make the call, state the reasoning in one line, write the code.
 
@@ -46,6 +47,13 @@ Never present motion options as a menu. Make the call, state the reasoning in on
 **Keyboard-initiated actions are a disqualifier, not a judgment call.** Raycast has no open/close animation, which is correct for something opened hundreds of times a day.
 
 If the request fails this gate, say so plainly and don't write the animation. Offer the non-motion alternative (instant state change, a static affordance) instead.
+
+**When motion is the point, it has already passed**: a celebration, a toy, a showcase, a component that's all about how it moves. The word "animate" alone isn't enough, so a command palette still gets nothing. Then make it the best thing on the page:
+
+- **One thing becomes the next.** Don't fade the old state out and a new one in. Find what both have in common and carry it over: the same card, digit or color travels, changes shape and lands.
+- **Give it to their hand.** What can be watched can usually also be held: drag it halfway, leave it there, turn it back. Going back returns to exactly what was there. For anything they drag, swipe or pull, read `../gestures/SKILL.md` first, if it's installed.
+- **Give it weight and an order.** Something leads and the rest follows. It settles, with a little overshoot if it's playful, and leaves a trace of what happened where they were looking. A new press clears what the last one still had in the air.
+- **The controls around it stay quick**, with everything below applied as usual.
 
 ### 2. What is the purpose?
 
@@ -144,6 +152,7 @@ Then match the motion to the component's personality. A playful component can be
 - **Springs for gestures**, because they carry velocity through an interruption.
 - **Exit the way it entered**, slightly faster (enter 250ms, exit 200ms). A toast that slides in from the bottom leaves through the bottom. Symmetric paths are what make swipe-to-dismiss feel obvious.
 - **A closed element that stays mounted can't be clicked or tabbed into.** `opacity: 0` hides it from the eye only, and once it closes to `scale(0.95)` instead of `scale(0)` it covers the page at almost full size. Add `visibility: hidden` to the closed state and `visibility` to the transition: it flips at the end of the exit, so the fade still shows. `pointer-events: none` alone leaves it in the tab order.
+- **`[open]` and `:popover-open` are gone the moment it closes**, while the exit still plays. Put only `display` and the start and end of the motion there. With `flex-direction`, a gap or padding on them, the content collapses on its way out.
 - **Asymmetric timing where the user is deciding.** Slow on the deliberate phase (a hold-to-confirm press: 2s linear), snappy on the system response (release: 200ms ease-out).
 
 ### 7. Reduced motion and pointer gating
@@ -178,7 +187,7 @@ The reduced-motion rule has to win. Match the specificity of the start and end s
 
 ## Never Ship
 
-Self-check before you finish:
+Search what you wrote for every row, and fix each hit. Don't go from memory:
 
 | Never | Instead |
 | --- | --- |
@@ -194,7 +203,7 @@ Self-check before you finish:
 | Motion `x`/`y`/`scale` props under load on versions before 14.2 | Upgrade to 14.2+, or a full `transform` string |
 | Ungated `:hover` motion | `@media (hover: hover) and (pointer: fine)` |
 | Missing `prefers-reduced-motion` | Gentler variant, not zero |
-| A pressable element with no press feedback | `scale(0.97)` on `:active`, 160ms |
+| Anything pressable with no press feedback, also the cards, tiles, tabs and choices, not only the buttons | `scale(0.97)` on `:active`, 160ms |
 | Everything entering at once | 30–80ms stagger |
 
 ## Output
@@ -204,6 +213,8 @@ Self-check before you finish:
 - **The gate result**: frequency tier and the named purpose. If something in the request was rejected, say which and why.
 - **The ingredients**: tool, properties, curve, duration or spring config, in one line each.
 - **What to feel-check**: if the result depends on feel you can't judge from code (a crossfade, a spring's bounce, the opacity/height balance in an entering list), say so and point at the check: play it at 2–5× duration or in the DevTools animation inspector, step it frame by frame, test gestures on a real device, and look again the next day with fresh eyes.
+
+**Before you answer, use it.** Read `../test-ui/SKILL.md`, if it's installed, and play its visits on what you built. After a small change, only the one it touches.
 
 Don't pad this into a report. The code is the deliverable.
 
