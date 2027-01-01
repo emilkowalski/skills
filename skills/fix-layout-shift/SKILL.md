@@ -48,11 +48,13 @@ Two failure modes, and the first is worse:
 
 List every route and the main flows through them. Read the router (file-based routes, route config, sitemap) for the routes. For flows, find the things users actually do: sign in, create the main object, edit it, search, filter, paginate, submit forms, open dialogs, switch tabs.
 
-Note which pages need auth or seed data. Reuse the project's test setup if it has one. If a page still needs sign-in, have the Phase 2 harness open a headed browser at the app with recording and tracing off. Wait for the user to sign in and press Enter in the terminal.
+Note which pages need auth or seed data. Reuse the project's test setup if it has one. If sign-in is manual, give the user the `before` and `after` commands to run in their own terminal. Each run opens a headed browser with recording and tracing off. Once the user signs in and presses Enter, continue in the same process.
 
-Use `const storageState = await context.storageState()` and close the login context. Pass that object to fresh contexts for this run. It contains session cookies and tokens, so never log it, write it to disk or include it in the report. Repeat sign-in for a new run.
+Use `const storageState = await context.storageState()` and close the login context. If the app stores its login in IndexedDB, pass `{ indexedDB: true }` (Playwright 1.51+). Keep the object in memory. Never log it, write it to disk or include it in the report.
 
-**Completion criterion:** every route is listed, every main flow is written as a sequence of steps, and you can reach every authenticated page.
+Before recording, pass `storageState` to a fresh context and verify that a protected route shows signed-in content. Playwright omits `sessionStorage`. If the session doesn't carry over, use the app's test login or report the route as untested. Never count a login redirect as a successful check.
+
+**Completion criterion:** every route is listed, every main flow is written as a sequence of steps, and any route you can't reach is marked untested with the reason.
 
 ### Phase 2 — Record the shifts
 
@@ -104,11 +106,13 @@ Write the harness once, before any fix, and run it with the label `before`. Phas
 
 Without a browser, use the DevTools Performance panel (Layout Shifts track) and the "Layout Shift Regions" rendering option, or reason from the code using [CATALOG.md](CATALOG.md), and say which findings you measured and which you inferred.
 
-**Completion criterion:** every route has a report at both widths, and you've watched every video, not just read the numbers (Hard Rule 5).
+**Completion criterion:** every reachable route has a report at both widths, and you've watched every video (Hard Rule 5).
 
 ### Phase 3 — Record the shifts after interaction
 
-Add every main flow from Phase 1 to the harness: after the load settles, mark the phase as `flow` so the report separates these shifts from load shifts, drive the steps with Playwright locators (`getByRole`, `getByLabel`), then wait for `networkidle` and 3 more seconds. Shifts during a flow are flagged `afterInput` when they land within 500ms of an input; those are often expected (Hard Rule 3), so judge each one: did the user ask for this movement, right now?
+Keep credential entry out of every recording. For signed-in flows, start after authentication using the session from Phase 1.
+
+For each main flow, wait for the load to settle, mark the phase as `flow` and drive the steps with Playwright locators (`getByRole`, `getByLabel`). Wait for `networkidle` and 3 more seconds. Shifts within 500ms of input are flagged `afterInput`. Check whether the user asked for that movement at that moment (Hard Rule 3).
 
 Then check the cases a harness can't drive for you. Each one is a shift users hit after the page has loaded:
 
@@ -120,7 +124,7 @@ Then check the cases a harness can't drive for you. Each one is a shift users hi
 - Scroll to the bottom of every infinite list and wait. Does the content you were reading move?
 - Leave the app open past a toast, a "new version" banner, or a cookie notice.
 
-**Completion criterion:** every flow has run, and every item above has been checked on every surface that has it.
+**Completion criterion:** every reachable flow has run, and every item above has been checked on every surface that has it.
 
 ### Phase 4 — Diagnose
 
